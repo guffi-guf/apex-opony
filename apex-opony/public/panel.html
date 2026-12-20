@@ -49,7 +49,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mu
 .err{color:#FF6B4A;font-size:14px;min-height:20px}
 </style>
 <section id="login" hidden>
-  <video class="lbg" id="loginV" muted playsinline loop preload="auto" poster="intro-end.jpg" aria-hidden="true"><source src="intro.mp4" type="video/mp4"></video>
+  <video class="lbg" id="loginV" muted playsinline webkit-playsinline autoplay loop preload="auto" poster="intro-end.jpg" aria-hidden="true"><source src="intro.mp4" type="video/mp4"></video>
   <form class="card" id="loginForm" style="padding:26px">
     <div class="row" style="justify-content:space-between"><div class="lbl">PANEL WARSZTATU</div><button type="button" class="btn2" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button></div>
     <h1>Zaloguj się</h1>
@@ -206,7 +206,7 @@ const S={me:null,ws:null,cfg:null,view:'dash',cv:'day',date:ymd(new Date()),cal:
 const canEdit=()=>['owner','manager','reception'].includes(S.me?.role);
 
 /* ---------- logowanie ---------- */
-function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lEmail').focus();const v=$('loginV');if(v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{})}
+function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lEmail').focus();const v=$('loginV');if(v){v.muted=true;v.play().catch(()=>{document.addEventListener('pointerdown',()=>v.play().catch(()=>{}),{once:true})})}}
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();$('lErr').textContent='';
   try{

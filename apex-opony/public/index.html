@@ -96,11 +96,14 @@ input,textarea,#okLink a{text-transform:none}
 #intro.go .brand{transform:scale(1.6);opacity:0;filter:blur(10px);transition:transform .7s ease-in,opacity .6s ease-in,filter .6s}
 @keyframes glow{50%{text-shadow:0 0 40px rgba(255,255,255,.75),0 0 90px rgba(255,91,31,.8)}}
 @keyframes hintp{50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.brand,#intro{transition:none!important}.brand b,.brand em{animation:none!important}}
+.taphint{position:absolute;bottom:14%;left:0;right:0;text-align:center;z-index:2;font:600 14px Inter,sans-serif;letter-spacing:.12em;color:#fff;opacity:0;transition:opacity .4s;pointer-events:none;text-transform:uppercase}
+#intro.tap .taphint{opacity:1;animation:hintp 2s ease-in-out infinite}
+
 </style>
 <div id="intro" aria-label="Wejście do aplikacji">
-  <video id="introV" muted playsinline autoplay preload="auto" poster="intro.jpg"><source src="intro.mp4" type="video/mp4"></video>
+  <video id="introV" muted playsinline webkit-playsinline autoplay preload="auto" poster="intro.jpg"><source src="intro.mp4" type="video/mp4"></video>
   <button class="brand" id="brand" aria-label="APEX OPONY – wejdź"><b>APEX</b><span>OPONY</span><em>Dotknij nazwy, aby wejść</em></button>
+  <div class="taphint">Dotknij ekranu</div>
 </div>
 <section class="scr on" id="s-start">
   <div class="hero" id="hero" aria-hidden="true"><img src="hero.jpg" alt="" id="heroImg"></div>

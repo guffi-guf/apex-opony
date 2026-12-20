@@ -162,14 +162,16 @@ $('cancelBtn').onclick=async()=>{
   if(/^#w=/.test(location.hash)){box.remove();return}
   document.documentElement.style.overflow='hidden';
   let shown=false;
-  const reveal=()=>{if(shown)return;shown=true;box.classList.add('show')};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();v.poster='intro-end.jpg';reveal()}
-  else{
-    v.addEventListener('timeupdate',()=>{if(v.currentTime>=4.3)reveal()});
-    v.addEventListener('ended',reveal);
-    const p=v.play();p&&p.catch(()=>{v.poster='intro-end.jpg';reveal()});
-    setTimeout(reveal,7500);
-  }
+  const reveal=()=>{if(shown)return;shown=true;box.classList.remove('tap');box.classList.add('show')};
+  // iPhone (np. tryb oszczędzania energii) potrafi zablokować samo odtwarzanie – wtedy film rusza po dotknięciu ekranu.
+  v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('webkit-playsinline','');
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>=4.3)reveal()});
+  v.addEventListener('ended',reveal);
+  const start=()=>{const p=v.play();if(p&&p.catch)p.catch(()=>box.classList.add('tap'))};
+  start();
+  box.addEventListener('pointerdown',()=>{if(!shown&&v.paused){box.classList.remove('tap');start()}});
+  setTimeout(()=>{if(v.paused&&!shown){box.classList.add('tap')}},1500);
+  setTimeout(reveal,15000);
   brand.onclick=()=>{
     if(!shown)return;
     box.classList.add('go');setTimeout(()=>box.classList.add('out'),250);
