@@ -127,3 +127,24 @@ test('ochrona żądań: obce źródło i zły format', async () => {
   const res2 = await fetch(base + '/api/public/apex-opony/quote', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x' });
   assert.equal(res2.status, 415);
 });
+
+test('pliki: film z zakresem bajtów (Safari) i typ MP4', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { setup } = await import('./helpers.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'pub-'));
+  writeFileSync(join(dir, 'v.mp4'), Buffer.from('0123456789'));
+  const app = createApp({ db: setup().db, publicDir: dir });
+  await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
+  const b = `http://127.0.0.1:${(app.address() as any).port}`;
+  const full = await fetch(b + '/v.mp4');
+  assert.equal(full.headers.get('content-type'), 'video/mp4');
+  assert.equal(full.headers.get('accept-ranges'), 'bytes');
+  const part = await fetch(b + '/v.mp4', { headers: { range: 'bytes=2-5' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), 'bytes 2-5/10');
+  assert.equal(await part.text(), '2345');
+  assert.equal((await fetch(b + '/v.mp4', { headers: { range: 'bytes=20-30' } })).status, 416);
+  app.close();
+});

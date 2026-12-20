@@ -45,7 +45,7 @@ async function readJson(req: http.IncomingMessage): Promise<any> {
 const cookie = (req: http.IncomingMessage, name: string) =>
   (req.headers.cookie ?? '').split(';').map((s) => s.trim().split('=')).find(([k]) => k === name)?.[1];
 
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp4': 'video/mp4', '.ico': 'image/x-icon' };
 
 function publicConfig(scope: TenantScope) {
   const book = scope.priceBook();
@@ -91,7 +91,7 @@ export function createApp(opts: AppOptions) {
     // Ochrona formularzy przed CSRF: zmiany tylko z tego samego źródła.
     if (m !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw new HttpError(403, 'Nieprawidłowe źródło żądania', 'FORBIDDEN');
 
-    if (p[0] !== 'api') return serveStatic(url.pathname, res);
+    if (p[0] !== 'api') return serveStatic(url.pathname, req, res);
 
     if (p[1] === 'health') return send(res, 200, { ok: true });
 
@@ -295,16 +295,28 @@ export function createApp(opts: AppOptions) {
     throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND');
   }
 
-  async function serveStatic(pathname: string, res: http.ServerResponse) {
+  async function serveStatic(pathname: string, req: http.IncomingMessage, res: http.ServerResponse) {
     if (!opts.publicDir) throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND');
     const rel = normalize(pathname === '/' ? '/index.html' : pathname).replace(/^(\.\.[/\\])+/, '');
     const file = join(opts.publicDir, rel);
     if (!file.startsWith(opts.publicDir)) throw new HttpError(403, 'Zabronione', 'FORBIDDEN');
-    try {
-      const data = await readFile(file);
-      res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff' });
-      res.end(data);
-    } catch { throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND'); }
+    let data: Buffer;
+    try { data = await readFile(file); } catch { throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND'); }
+    const type = MIME[extname(file)] ?? 'application/octet-stream';
+    const cache = extname(file) === '.html' || extname(file) === '.js' ? 'no-cache' : 'public, max-age=86400';
+    // Zakresy bajtów: Safari na iPhonie odtwarza film tylko z obsługą Range.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+    if (range && (range[1] || range[2])) {
+      const size = data.length;
+      let start = range[1] ? Number(range[1]) : size - Number(range[2]);
+      let end = range[1] && range[2] ? Number(range[2]) : size - 1;
+      start = Math.max(0, start); end = Math.min(size - 1, end);
+      if (start > end) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); }
+      res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1, 'x-content-type-options': 'nosniff', 'cache-control': cache });
+      return res.end(data.subarray(start, end + 1));
+    }
+    res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': data.length, 'x-content-type-options': 'nosniff', 'cache-control': cache });
+    res.end(data);
   }
 
   return http.createServer((req, res) => {
