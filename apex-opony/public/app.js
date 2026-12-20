@@ -1,7 +1,9 @@
 /* APEX OPONY – aplikacja dla klientów. Dane i ceny z serwera warsztatu. */
 (function(){
 'use strict';
-const SLUG='apex-opony';
+// Adres warsztatu z adresu strony: /w/<warsztat>. Strona główna to APEX OPONY.
+const SLUG=(/^\/w\/([a-z0-9-]+)/.exec(location.pathname)||[])[1]||'apex-opony';
+const BASE=location.pathname.startsWith('/w/')?'/w/'+SLUG+'/':'/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zl=g=>(g/100).toLocaleString('pl-PL',{minimumFractionDigits:g%100?2:0,maximumFractionDigits:2})+' zł';
@@ -24,7 +26,8 @@ async function api(method,path,body){
 let tt;function toast(m){$('toastT').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4200)}
 
 // Moje rezerwacje: tylko jednorazowe linki zarządzania, zapisane w tym telefonie
-const MY_KEY='apex_my';
+const MY_KEY='apex_my_'+SLUG;
+if(SLUG!=='apex-opony'){$('brandA').textContent='';$('brandB').textContent=''}
 const myTokens=()=>{try{return JSON.parse(localStorage.getItem(MY_KEY)||'[]')}catch(e){return[]}};
 const saveTokens=t=>{try{localStorage.setItem(MY_KEY,JSON.stringify(t.slice(-10)))}catch(e){}};
 
@@ -144,7 +147,7 @@ function openBooking(token,b,fresh){
   $('okStatus').textContent=ST[b.status]||'REZERWACJA';
   $('okTime').textContent=b.time;$('okDate').textContent=dLong(b.date);
   $('okKv').innerHTML='<div><span>Numer</span><b>'+esc(b.number)+'</b></div>'+b.lines.map(l=>'<div><span>'+esc(l.label)+'</span><b>'+zl(l.amount_gr)+'</b></div>').join('')+(fresh&&S.storage&&S.storageGr?'<div><span>Przechowanie opon (płatne w warsztacie)</span><b>'+zl(S.storageGr)+'</b></div>':'')+'<div><span>Razem za wizytę</span><b class="num" style="color:var(--or)">'+zl(b.total_gr)+'</b></div><div><span>Warsztat</span><b style="text-align:right">'+esc(b.workshop.name)+'<br><span class="tiny">'+esc(b.workshop.address)+'</span></b></div>';
-  const link=location.origin+'/#w='+encodeURIComponent(token);
+  const link=location.origin+BASE+'#w='+encodeURIComponent(token);
   $('okLink').innerHTML=(fresh?'<b style="color:var(--ink)">Gotowe! Zapisz ten link</b> – pod nim zobaczysz lub odwołasz wizytę:<br>':'Link do tej wizyty:<br>')+'<a href="'+esc(link)+'" style="color:var(--or);word-break:break-all">'+esc(link)+'</a>';
   $('callBtn').href='tel:'+String(b.workshop.phone).replace(/\s/g,'');$('callBtn').textContent='Zadzwoń';
   const cb=$('cancelBtn');cb.style.display=b.canChange?'':'none';cb.textContent='Odwołaj wizytę';delete cb.dataset.sure;
@@ -179,10 +182,26 @@ $('cancelBtn').onclick=async()=>{
   };
 })();
 
+/* Nazwa i kolor warsztatu */
+function applyBrand(w){
+  const words=String(w.name||'').trim().split(/\s+/);
+  $('brandA').textContent=words[0]||'';$('brandB').textContent=words.slice(1).join(' ');
+  $('brand').setAttribute('aria-label',w.name+' – wejdź');
+  document.title=w.name+' – rezerwacja wymiany opon';
+  // Zdjęcie wnętrza jest przykładowe (APEX) – inne warsztaty widzą neutralne tło, dopóki nie dodadzą swojego.
+  if(SLUG!=='apex-opony'){const im=document.querySelector('#s-ok .map img');if(im)im.remove();const mp=document.querySelector('#s-ok .map');if(mp)mp.style.background='radial-gradient(120% 90% at 70% 10%,#3a3a3a,#161616)'}
+  const acc=w.theme&&/^#[0-9a-f]{6}$/i.test(w.theme.accent||'')?w.theme.accent:null;
+  if(acc&&acc.toUpperCase()!=='#FF5B1F'){
+    const r=document.documentElement.style;
+    r.setProperty('--or',acc);
+    r.setProperty('--orG','linear-gradient(160deg,color-mix(in srgb,'+acc+' 70%,#fff) 0%,'+acc+' 45%,color-mix(in srgb,'+acc+' 80%,#000) 100%)');
+  }
+}
 /* START APLIKACJI */
 (async function init(){
   try{
     S.cfg=await api('GET','/config');
+    applyBrand(S.cfg.workshop);
     if(!S.cfg.rimSizes.includes(S.r))S.r=S.cfg.rimSizes[Math.floor(S.cfg.rimSizes.length/2)];
     api('POST','/quote',{service:'storage',vehicle:'car'}).then(q=>{S.storageGr=q.total_gr;if($('s-price').classList.contains('on'))renderPrice()}).catch(()=>{});
   }catch(e){toast('Nie udało się połączyć z warsztatem. Odśwież stronę.')}

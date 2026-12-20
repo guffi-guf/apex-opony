@@ -74,3 +74,14 @@ export function canSetStatus(u: SessionUser, status: string) {
   if (u.role === 'mechanic') return ['arrived', 'in_progress', 'ready', 'done'].includes(status);
   return true;
 }
+
+/** Zmiana własnego hasła (np. hasła startowego od administratora). Wylogowuje inne sesje. */
+export function changePassword(db: DB, userId: string, current: string, next: string, keepTokenHash?: string) {
+  const u = db.prepare(`SELECT pass_hash FROM users WHERE id = ?`).get(userId) as any;
+  if (!u || !verifyPassword(String(current ?? ''), u.pass_hash)) throw new AuthError('BAD_LOGIN', 'Obecne hasło jest nieprawidłowe');
+  const pw = String(next ?? '');
+  if (pw.length < 10) throw new AuthError('BAD_LOGIN', 'Nowe hasło musi mieć co najmniej 10 znaków');
+  db.prepare(`UPDATE users SET pass_hash = ? WHERE id = ?`).run(hashPassword(pw), userId);
+  db.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash != ?`).run(userId, keepTokenHash ?? '');
+  return { ok: true };
+}

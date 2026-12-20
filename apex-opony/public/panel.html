@@ -77,7 +77,8 @@ main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:
 @media(max-width:860px){
   .side{display:none}
   .thm{display:inline-flex;align-items:center;position:absolute;top:16px;right:14px;z-index:5}
-  .ph>div:first-child{padding-right:84px}
+  .thm.acc{right:96px}
+  .ph>div:first-child{padding-right:170px}
   main{padding-bottom:96px}
   .bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
   .bnav button{min-height:52px;border-radius:12px;font-size:12px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -96,10 +97,12 @@ main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
       <div class="tiny" id="whoami" style="padding:0 10px"></div>
       <button type="button" class="btn2" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button>
+      <button class="btn2" id="passBtn">Zmień hasło</button>
       <button class="btn2" id="logout">Wyloguj</button>
     </div>
   </aside>
   <button type="button" class="btn2 thm" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button>
+  <button type="button" class="btn2 thm acc" id="accBtn" aria-label="Konto">Konto</button>
   <main id="main"></main>
   <nav class="bnav" id="bnav"></nav>
 </div>
@@ -165,6 +168,13 @@ main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:
 .bars div{flex:1;background:var(--or);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
 .list{display:flex;flex-direction:column;gap:8px}
 .li{background:var(--cardF);border:1px solid var(--ln2);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.ptab{border-collapse:collapse;width:100%;min-width:max-content}
+.ptab th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:6px 8px;white-space:nowrap}
+.ptab td{padding:4px 8px;border-top:1px solid var(--ln2);vertical-align:middle}
+.ptab input{min-height:38px;padding:0 8px;font-size:14px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--ln2)}
+.hrow b{width:110px}.hrow input:not([type=checkbox]){width:74px;min-height:38px;padding:0 8px;font-size:14px}
+.hrow input:disabled{opacity:.35}
 .rack{display:grid;gap:6px;min-width:max-content}
 .cell{min-height:52px;border-radius:10px;padding:4px 6px;display:flex;flex-direction:column;justify-content:center;color:#111;font-size:11px;line-height:1.2;text-align:left}
 .cell b{font-family:Orbitron,sans-serif;font-size:11px}.cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -220,12 +230,14 @@ $('loginForm').onsubmit=async e=>{
     $('lPass').value='';$('lTotp').value='';start();
   }catch(err){if(err.code==='TOTP_REQUIRED'){$('lTotpWrap').hidden=false;$('lTotp').focus()}$('lErr').textContent=err.message}
 };
+$('passBtn').onclick=()=>passModal();
+$('accBtn').onclick=()=>{openModal(head('KONTO',esc(S.me?.name||''))+'<button class="btn2" id="aPass">Zmień hasło</button><button class="btn2" id="aOut">Wyloguj</button>');$('aPass').onclick=passModal;$('aOut').onclick=()=>{closeModal();$('logout').click()}};
 $('logout').onclick=async()=>{try{await api('POST','/auth/logout',{})}catch(e){}showLogin()};
 
-const VIEWS=[['dash','Pulpit','M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],['cal','Kalendarz','M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['req','Zgłoszenia','M4 4h16v12H5.2L4 17.2zM8 9h8M8 12h5'],['store','Przechowalnia','M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10']];
+const VIEWS=[['dash','Pulpit','M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],['cal','Kalendarz','M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['req','Zgłoszenia','M4 4h16v12H5.2L4 17.2zM8 9h8M8 12h5'],['store','Przechowalnia','M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10'],['set','Ustawienia','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],['adm','Warsztaty','M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1']];
 function renderNav(){
   const item=(v,mobile)=>'<button data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+(mobile?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+v[2]+'"/></svg>':'')+'<span>'+(mobile&&v[0]==='wait'?'Rezerwowa':mobile&&v[0]==='store'?'Magazyn':v[1])+'</span>'+(!mobile&&v[0]==='req'&&S.reqCount?'<span class="cnt">'+S.reqCount+'</span>':'')+'</button>';
-  const vs=VIEWS.filter(v=>v[0]!=='wait'||canEdit());
+  const vs=S.me?.role==='superadmin'?VIEWS.filter(v=>v[0]==='adm'):VIEWS.filter(v=>v[0]!=='adm'&&(v[0]!=='set'||S.me?.role==='owner'));
   $('nav').innerHTML=vs.map(v=>item(v,false)).join('');
   $('bnav').innerHTML=vs.map(v=>item(v,true)).join('');
   $('bnav').style.gridTemplateColumns='repeat('+vs.length+',minmax(0,1fr))';
@@ -235,8 +247,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('#nav button,#bna
 async function start(){
   try{
     const me=await api('GET','/auth/me');
-    if(!me.workshop){$('lErr').textContent='To konto nie należy do warsztatu.';showLogin();return}
     S.me=me.user;S.ws=me.workshop;
+    if(S.me.role==='superadmin'){
+      $('wsName').textContent='Platforma';$('whoami').textContent=S.me.name+' · administrator';document.title='Panel platformy';
+      $('login').hidden=true;$('app').hidden=false;$('loginV')?.pause();S.view='adm';render();return;
+    }
+    if(!me.workshop){$('lErr').textContent='To konto nie należy do warsztatu.';showLogin();return}
     S.cfg=await api('GET','/staff/config');
     $('wsName').textContent=S.ws.name;$('whoami').textContent=S.me.name+' · '+({owner:'właściciel',manager:'kierownik',reception:'recepcja',mechanic:'mechanik',storekeeper:'magazynier'}[S.me.role]||S.me.role);
     document.title='Panel – '+S.ws.name;
@@ -247,7 +263,7 @@ async function start(){
 }
 async function refreshReqCount(){try{S.reqCount=(await api('GET','/staff/requests')).requests.length}catch(e){}renderNav()}
 
-function render(){renderNav();({dash:vDash,cal:vCal,req:vReq,wait:vWait,store:vStore})[S.view]()}
+function render(){renderNav();({dash:vDash,cal:vCal,req:vReq,wait:vWait,store:vStore,set:vSet,adm:vAdmin})[S.view]()}
 
 /* ---------- PULPIT ---------- */
 async function vDash(){
@@ -697,6 +713,109 @@ async function scanModal(){
 }
 function openFromHash(){const m=/^#s=([\w-]+)/.exec(location.hash);if(m&&S.me){S.view='store';render();setModal(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname)}}
 window.addEventListener('hashchange',openFromHash);
+
+
+/* ---------- USTAWIENIA WARSZTATU (właściciel) ---------- */
+const zlIn=g=>(g/100).toFixed(2).replace(/\.00$/,'').replace('.',',');
+const toGr=v=>{const n=Math.round(parseFloat(String(v).replace(/\s/g,'').replace(',','.'))*100);if(!Number.isFinite(n))throw new Error('Wpisz kwotę, np. 120 albo 99,50');return n};
+const DAYS={1:'Poniedziałek',2:'Wtorek',3:'Środa',4:'Czwartek',5:'Piątek',6:'Sobota',0:'Niedziela'};
+const clientUrl=()=>location.origin+(S.ws.slug==='apex-opony'?'/':'/w/'+S.ws.slug);
+S.setTab='firma';
+async function vSet(){
+  const m=$('main');
+  m.innerHTML='<div class="ph"><div><div class="lbl">USTAWIENIA</div><h1>Warsztat</h1></div></div><div class="tiny">Wczytuję…</div>';
+  const st=await api('GET','/staff/settings');
+  const tabs=[['firma','Firma'],['godz','Godziny'],['stan','Stanowiska'],['cennik','Cennik usług'],['felgi','Ceny wg felg'],['dopl','Pojazdy i dopłaty']];
+  m.innerHTML='<div class="ph"><div><div class="lbl">USTAWIENIA</div><h1>'+esc(st.workshop.name)+'</h1></div></div><div class="row" style="gap:4px">'+tabs.map(t=>'<button class="btn2 '+(S.setTab===t[0]?'on':'')+'" data-st="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><div id="setBody"></div>';
+  m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.setTab=b.dataset.st;vSet()});
+  const body=$('setBody');
+  const save=async(path,data,msg)=>{try{await api('POST','/staff/settings/'+path,data);toast(msg||'Zapisano');S.cfg=await api('GET','/staff/config');vSet()}catch(e){toast(e.message,true)}};
+  const w=st.workshop;
+  if(S.setTab==='firma'){
+    body.innerHTML='<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Dane firmy</h2><label class="f">Nazwa (widzą ją klienci)<input id="wName" value="'+esc(w.name)+'"></label><div class="grid2"><label class="f">Miasto<input id="wCity" value="'+esc(w.city)+'"></label><label class="f">Telefon<input id="wTel" value="'+esc(w.phone)+'"></label></div><label class="f">Adres<input id="wAddr" value="'+esc(w.address)+'"></label><label class="f">Ile minut przed wizytą „odbiór z przechowalni” można ją zarezerwować<input id="wPrep" type="number" min="0" max="2880" value="'+w.storage_prep_minutes+'"></label><button class="btn" id="wSave">Zapisz dane</button></div>'+
+    '<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Strona dla klientów</h2><div class="tiny">Ten link wysyłaj klientom, wstaw na Facebooka i do wizytówki Google. Kod QR możesz wydrukować i powiesić w warsztacie.</div><a href="'+esc(clientUrl())+'" target="_blank" rel="noopener" style="color:var(--or);font-weight:600;word-break:break-all">'+esc(clientUrl())+'</a><div class="row"><button class="btn2" id="wCopy">Kopiuj link</button></div><div class="qrbox" style="align-self:flex-start">'+QR.svg(clientUrl(),150)+'</div><div class="tiny">Abonament: <b style="color:var(--ink)">'+esc(w.plan)+'</b> · status: '+esc({demo:'demo',trial:'okres próbny',active:'aktywny',suspended:'zawieszony'}[w.status]||w.status)+'</div></div></div>';
+    $('wSave').onclick=()=>save('workshop',{name:$('wName').value,city:$('wCity').value,address:$('wAddr').value,phone:$('wTel').value,storage_prep_minutes:+$('wPrep').value},'Zapisano dane firmy');
+    $('wCopy').onclick=async()=>{try{await navigator.clipboard.writeText(clientUrl());toast('Skopiowano link')}catch(e){toast('Zaznacz link i skopiuj ręcznie',true)}};
+  }
+  if(S.setTab==='godz'){
+    body.innerHTML='<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="tiny">Godziny, w których klienci mogą rezerwować. Godziny co 15 minut, np. 8:00, 16:30. Przerwę zostaw pustą, jeśli jej nie ma.</div>'+
+    st.hours.map(h=>'<div class="hrow" data-dow="'+h.dow+'"><b>'+DAYS[h.dow]+'</b><label class="row tiny" style="gap:6px"><input type="checkbox" class="hc" style="width:20px;min-height:20px"'+(h.closed?' checked':'')+'> zamknięte</label><input class="ho" value="'+h.open+'" aria-label="Otwarcie"><span class="tiny">–</span><input class="hz" value="'+h.close+'" aria-label="Zamknięcie"><span class="tiny">przerwa</span><input class="hb1" value="'+h.breakFrom+'" placeholder="—" aria-label="Przerwa od"><span class="tiny">–</span><input class="hb2" value="'+h.breakTo+'" placeholder="—" aria-label="Przerwa do"></div>').join('')+
+    '<button class="btn" id="hSave" style="margin-top:6px">Zapisz godziny</button></div>';
+    const upd=()=>body.querySelectorAll('.hrow').forEach(r=>{const c=r.querySelector('.hc').checked;r.querySelectorAll('input:not(.hc)').forEach(i=>i.disabled=c)});upd();
+    body.querySelectorAll('.hc').forEach(c=>c.onchange=upd);
+    $('hSave').onclick=()=>save('hours',{days:[...body.querySelectorAll('.hrow')].map(r=>({dow:+r.dataset.dow,closed:r.querySelector('.hc').checked,open:r.querySelector('.ho').value.trim(),close:r.querySelector('.hz').value.trim(),breakFrom:r.querySelector('.hb1').value.trim(),breakTo:r.querySelector('.hb2').value.trim()}))},'Zapisano godziny otwarcia');
+  }
+  if(S.setTab==='stan'){
+    body.innerHTML='<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="tiny">Stanowisko to miejsce, na którym jednocześnie obsługujecie jedno auto. Wyłączonego stanowiska nie widać w kalendarzu ani w wolnych terminach.</div>'+
+    st.stations.map(x=>'<div class="row" data-id="'+x.id+'"><input class="sn" value="'+esc(x.name)+'" style="flex:1 1 200px"><label class="row tiny" style="gap:6px"><input type="checkbox" class="sa" style="width:20px;min-height:20px"'+(x.active?' checked':'')+'> aktywne</label><button class="btn2 ss">Zapisz</button></div>').join('')+
+    '<div class="row" style="margin-top:8px"><input id="sNew" placeholder="Nazwa nowego stanowiska" style="flex:1 1 200px"><button class="btn" id="sAdd">+ Dodaj stanowisko</button></div></div>';
+    body.querySelectorAll('.ss').forEach(b=>b.onclick=()=>{const r=b.closest('[data-id]');save('stations/'+r.dataset.id,{name:r.querySelector('.sn').value,active:r.querySelector('.sa').checked},'Zapisano stanowisko')});
+    $('sAdd').onclick=()=>save('stations',{name:$('sNew').value},'Dodano stanowisko');
+  }
+  if(S.setTab==='cennik'){
+    const pr={rim:'wg tabeli felg',per_wheel:'za koło',flat:'za usługę'};
+    body.innerHTML='<div class="card" style="overflow-x:auto"><div class="tiny" style="margin-bottom:8px">Ceny brutto w zł. Usługi „wg tabeli felg” mają ceny w zakładce „Ceny wg felg”. Czas to czas pracy na stanowisku – od niego zależą wolne terminy.</div><table class="ptab"><thead><tr><th>Usługa</th><th>Cena</th><th>Czas (min)</th><th>+ min na koło</th><th>Aktywna</th></tr></thead><tbody>'+
+    st.services.map(x=>'<tr data-code="'+x.code+'"><td><input class="pn" value="'+esc(x.name)+'"></td><td>'+(x.pricing==='rim'?'<span class="tiny">'+pr.rim+'</span>':'<div class="row" style="gap:6px;flex-wrap:nowrap"><input class="pp" value="'+zlIn(x.pricing==='flat'?x.flat_price_gr:x.per_wheel_price_gr)+'" style="width:90px"><span class="tiny">zł '+pr[x.pricing]+'</span></div>')+'</td><td><input class="pm" type="number" min="0" value="'+x.base_minutes+'" style="width:80px"></td><td><input class="pw" type="number" min="0" value="'+x.per_wheel_minutes+'" style="width:80px"></td><td><input type="checkbox" class="pa" style="width:22px;min-height:22px"'+(x.active?' checked':'')+'></td></tr>').join('')+
+    '</tbody></table><div class="err" id="pErr"></div><button class="btn" id="pSave">Zapisz cennik</button></div>';
+    $('pSave').onclick=()=>{try{save('prices',{services:[...body.querySelectorAll('tr[data-code]')].map(r=>{const x=st.services.find(s=>s.code===r.dataset.code);const pp=r.querySelector('.pp');const gr=pp?toGr(pp.value):0;return{code:x.code,name:r.querySelector('.pn').value,flat_price_gr:x.pricing==='flat'?gr:x.flat_price_gr,per_wheel_price_gr:x.pricing==='per_wheel'?gr:x.per_wheel_price_gr,base_minutes:+r.querySelector('.pm').value,per_wheel_minutes:+r.querySelector('.pw').value,active:r.querySelector('.pa').checked}})},'Zapisano cennik')}catch(e){$('pErr').textContent=e.message}};
+  }
+  if(S.setTab==='felgi'){
+    const names=Object.fromEntries(st.services.map(x=>[x.code,x.name]));
+    const codes=Object.keys(st.rimPrices);
+    body.innerHTML='<div class="tiny">Cena za komplet 4 kół w zł, osobno dla felg stalowych i aluminiowych. Rodzaj auta (np. SUV) dolicza swój procent – zakładka „Pojazdy i dopłaty”.</div>'+
+    codes.map(c=>{const sizes=[...new Set([...Object.keys(st.rimPrices[c].steel||{}),...Object.keys(st.rimPrices[c].alloy||{})])].map(Number).sort((a,b)=>a-b);
+      return '<div class="card" style="overflow-x:auto" data-svc="'+c+'"><h2 style="margin-bottom:8px">'+esc(names[c]||c)+'</h2><table class="ptab"><thead><tr><th>Felga</th>'+sizes.map(z=>'<th>R'+z+'</th>').join('')+'</tr></thead><tbody>'+
+      ['steel','alloy'].map(r=>'<tr data-rim="'+r+'"><td><b>'+(r==='steel'?'Stalowa':'Alu')+'</b></td>'+sizes.map(z=>'<td><input data-size="'+z+'" value="'+(st.rimPrices[c][r]?.[z]!=null?zlIn(st.rimPrices[c][r][z]):'')+'" style="width:72px"></td>').join('')+'</tr>').join('')+'</tbody></table></div>'}).join('')+
+    '<div class="err" id="rErr"></div><button class="btn" id="rSave">Zapisz ceny</button>';
+    $('rSave').onclick=()=>{try{const rp={};body.querySelectorAll('[data-svc]').forEach(card=>{const c=card.dataset.svc;rp[c]={};card.querySelectorAll('tr[data-rim]').forEach(tr=>{const r=tr.dataset.rim;rp[c][r]={};tr.querySelectorAll('input[data-size]').forEach(i=>{if(i.value.trim()!=='')rp[c][r][i.dataset.size]=toGr(i.value)})})});save('prices',{rimPrices:rp},'Zapisano ceny felg')}catch(e){$('rErr').textContent=e.message}};
+  }
+  if(S.setTab==='dopl'){
+    body.innerHTML='<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card"><h2 style="margin-bottom:8px">Rodzaje pojazdów</h2><div class="tiny" style="margin-bottom:8px">100% = cena z cennika. Np. 120% dla SUV-a podnosi cenę o 20%.</div><table class="ptab"><thead><tr><th>Pojazd</th><th>Cena %</th><th>+ minut</th></tr></thead><tbody>'+
+    st.vehicleTypes.map(v=>'<tr data-v="'+v.code+'"><td>'+esc(v.label)+'</td><td><input class="vf" type="number" min="50" max="500" value="'+v.factor_pct+'" style="width:80px"></td><td><input class="vm" type="number" min="0" value="'+v.extra_minutes+'" style="width:80px"></td></tr>').join('')+'</tbody></table></div>'+
+    '<div class="card"><h2 style="margin-bottom:8px">Dopłaty i dodatki</h2><table class="ptab"><thead><tr><th>Pozycja</th><th>Kwota (zł)</th></tr></thead><tbody>'+
+    st.surcharges.map(x=>'<tr data-s="'+x.code+'"><td>'+esc(x.label)+' <span class="tiny">'+(x.per_wheel?'za koło':'za całość')+'</span></td><td><input class="sv" value="'+zlIn(x.amount_gr)+'" style="width:90px"></td></tr>').join('')+'</tbody></table></div></div><div class="err" id="dErr"></div><button class="btn" id="dSave">Zapisz</button>';
+    $('dSave').onclick=()=>{try{save('prices',{vehicleTypes:[...body.querySelectorAll('tr[data-v]')].map(r=>({code:r.dataset.v,factor_pct:+r.querySelector('.vf').value,extra_minutes:+r.querySelector('.vm').value})),surcharges:[...body.querySelectorAll('tr[data-s]')].map(r=>({code:r.dataset.s,amount_gr:toGr(r.querySelector('.sv').value)}))},'Zapisano')}catch(e){$('dErr').textContent=e.message}};
+  }
+}
+
+/* ---------- ZMIANA HASŁA ---------- */
+function passModal(){
+  openModal(head('KONTO','Zmień hasło')+'<label class="f">Obecne hasło<input type="password" id="pwOld" autocomplete="current-password"></label><label class="f">Nowe hasło (min. 10 znaków)<input type="password" id="pwNew" autocomplete="new-password"></label><label class="f">Powtórz nowe hasło<input type="password" id="pwNew2" autocomplete="new-password"></label><div class="err" id="pwErr"></div><button class="btn" id="pwGo">Zmień hasło</button>');
+  $('pwGo').onclick=async()=>{if($('pwNew').value!==$('pwNew2').value){$('pwErr').textContent='Nowe hasła się różnią';return}
+    try{await api('POST','/auth/password',{current:$('pwOld').value,next:$('pwNew').value});closeModal();toast('Hasło zmienione. Inne urządzenia zostały wylogowane.')}catch(e){$('pwErr').textContent=e.message}};
+}
+
+/* ---------- ADMINISTRATOR PLATFORMY ---------- */
+const PL={BASIC:'BASIC',PRO:'PRO',PREMIUM:'PREMIUM'};
+const TS={demo:['Demo','#9CA3AF'],trial:['Okres próbny','#F5B301'],active:['Aktywny','#4ADE80'],suspended:['Zawieszony','#F87171']};
+async function vAdmin(){
+  const m=$('main');
+  m.innerHTML='<div class="ph"><div><div class="lbl">PLATFORMA</div><h1>Warsztaty</h1></div><button class="btn" id="aNew">+ Nowy warsztat</button></div><div class="tiny">Wczytuję…</div>';
+  $('aNew').onclick=newTenantModal;
+  const r=await api('GET','/admin/tenants');
+  const sum=k=>r.tenants.reduce((s,t)=>s+t.stats[k],0);
+  m.innerHTML='<div class="ph"><div><div class="lbl">PLATFORMA</div><h1>Warsztaty · '+r.tenants.length+'</h1></div><button class="btn" id="aNew">+ Nowy warsztat</button></div>'+
+  '<div class="tiles dtiles"><div class="tile or"><span>Aktywne i próbne</span><b>'+r.tenants.filter(t=>t.status==='active'||t.status==='trial').length+'</b></div><div class="tile"><span class="tiny">Wizyty – 30 dni</span><b>'+sum('bookings30')+'</b></div><div class="tile"><span class="tiny">Komplety w przechowalniach</span><b>'+sum('tireSets')+'</b></div><div class="tile"><span class="tiny">Zawieszone</span><b>'+r.tenants.filter(t=>t.status==='suspended').length+'</b></div></div>'+
+  '<div class="tiny">Widzisz tylko liczby. Dane klientów warsztatów są dostępne wyłącznie dla ich pracowników.</div>'+
+  '<div class="list">'+r.tenants.map(t=>{const url=location.origin+(t.slug==='apex-opony'?'/':'/w/'+t.slug);return '<div class="li" data-id="'+t.id+'"><div style="flex:1 1 260px"><div class="row"><b>'+esc(t.name)+'</b><span class="badge" style="background:'+TS[t.status][1]+'">'+TS[t.status][0]+'</span><span class="tiny">'+esc(t.city)+'</span></div><div class="tiny">Właściciel: '+esc(t.owner_email||'—')+' · pracownicy: '+t.staff+' · klienci: '+t.stats.customers+' · wizyty: '+t.stats.bookings+' (30 dni: '+t.stats.bookings30+') · przechowalnia: '+t.stats.tireSets+'</div><a class="tiny" href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--or)">'+esc(url)+'</a></div><div class="row"><select class="tp" style="width:auto">'+Object.keys(PL).map(p=>'<option'+(p===t.plan?' selected':'')+'>'+p+'</option>').join('')+'</select><select class="tsx" style="width:auto">'+Object.entries(TS).map(([k,v])=>'<option value="'+k+'"'+(k===t.status?' selected':'')+'>'+v[0]+'</option>').join('')+'</select><button class="btn2 tsv">Zapisz</button></div></div>'}).join('')+'</div>';
+  $('aNew').onclick=newTenantModal;
+  m.querySelectorAll('.tsv').forEach(b=>b.onclick=async()=>{const li=b.closest('[data-id]');const status=li.querySelector('.tsx').value;
+    if(status==='suspended'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Zawiesić? Kliknij ponownie';return}
+    try{await api('POST','/admin/tenants/'+li.dataset.id,{plan:li.querySelector('.tp').value,status});toast('Zapisano');vAdmin()}catch(e){toast(e.message,true)}});
+}
+function newTenantModal(){
+  openModal(head('NOWY WARSZTAT','Załóż konto warsztatu')+
+  '<label class="f">Nazwa warsztatu<input id="nName" placeholder="np. Opony Max"></label><div class="grid2"><label class="f">Miasto<input id="nCity"></label><label class="f">Telefon<input id="nTel" inputmode="tel"></label></div><label class="f">Adres<input id="nAddr" placeholder="ul. …, kod, miasto"></label>'+
+  '<label class="f">Adres strony dla klientów<div class="row" style="gap:6px;flex-wrap:nowrap"><span class="tiny" style="white-space:nowrap">'+esc(location.host)+'/w/</span><input id="nSlug" placeholder="tworzy się z nazwy i miasta"></div></label>'+
+  '<div class="grid2"><label class="f">Imię i nazwisko właściciela<input id="nOwner"></label><label class="f">E-mail właściciela (login)<input id="nMail" type="email"></label></div>'+
+  '<div class="grid2"><label class="f">Abonament<select id="nPlan"><option>BASIC</option><option selected>PRO</option><option>PREMIUM</option></select></label><label class="f">Stanowiska<input id="nSt" type="number" min="1" max="20" value="2"></label></div>'+
+  '<label class="f">Status<select id="nStatus"><option value="trial">Okres próbny</option><option value="active">Aktywny</option></select></label><div class="err" id="nErr"></div><button class="btn" id="nGo">Załóż warsztat</button>');
+  const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  const auto=()=>{if(!$('nSlug').dataset.touched)$('nSlug').value=slugify($('nName').value+' '+$('nCity').value)};
+  $('nName').oninput=auto;$('nCity').oninput=auto;$('nSlug').oninput=()=>$('nSlug').dataset.touched=1;
+  $('nGo').onclick=async()=>{try{const r=await api('POST','/admin/tenants',{name:$('nName').value,city:$('nCity').value,phone:$('nTel').value,address:$('nAddr').value,slug:$('nSlug').value,ownerName:$('nOwner').value,ownerEmail:$('nMail').value,plan:$('nPlan').value,stations:+$('nSt').value,status:$('nStatus').value});
+    openModal(head('GOTOWE','Warsztat założony')+'<div class="tiny">Przekaż właścicielowi dane do logowania. <b style="color:var(--ink)">Hasło pokazujemy tylko teraz</b> – po pierwszym logowaniu właściciel zmienia je w menu „Zmień hasło”.</div><div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="qline"><span>Panel</span><b>'+esc(location.origin)+'/panel.html</b></div><div class="qline"><span>Login</span><b>'+esc(r.ownerEmail)+'</b></div><div class="qline"><span>Hasło startowe</span><b class="num">'+esc(r.password)+'</b></div><div class="qline"><span>Strona dla klientów</span><b>'+esc(location.origin+r.clientUrl)+'</b></div></div><div class="tiny">Warsztat dostał startowy cennik, godziny pn–pt 8–17 i sob 8–13. Właściciel zmieni je w „Ustawieniach”.</div><button class="btn" data-close>Zamknij</button>');vAdmin()}catch(e){$('nErr').textContent=e.message}};
+}
 
 start();
 }

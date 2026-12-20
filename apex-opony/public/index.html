@@ -87,7 +87,8 @@ input,textarea,#okLink a{text-transform:none}
 #intro.out{opacity:0;pointer-events:none}
 .brand{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 30px;border-radius:24px;cursor:pointer;opacity:0;filter:blur(22px);transform:scale(1.18);letter-spacing:.3em;transition:opacity 1.6s ease,filter 1.9s ease,transform 2.2s cubic-bezier(.2,.7,.2,1),letter-spacing 2.2s cubic-bezier(.2,.7,.2,1);pointer-events:none}
 .brand b{font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(54px,17vw,128px);line-height:1;color:#fff;text-shadow:0 0 28px rgba(255,255,255,.55),0 0 60px rgba(255,91,31,.55)}
-.brand span{font-family:Orbitron,sans-serif;font-weight:600;font-size:clamp(16px,5vw,30px);letter-spacing:.55em;margin-right:-.55em;color:#FF5B1F;text-shadow:0 0 18px rgba(255,91,31,.8)}
+.brand span{font-family:Orbitron,sans-serif;font-weight:600;font-size:clamp(16px,5vw,30px);letter-spacing:.55em;margin-right:-.55em;color:var(--or);text-shadow:0 0 18px var(--or)}
+.brand b{max-width:92vw;overflow-wrap:anywhere;text-align:center}
 .brand em{font-style:normal;font:500 14px Inter,sans-serif;color:rgba(255,255,255,.85);letter-spacing:.08em;margin-top:18px;opacity:0;transition:opacity .8s ease 1.6s}
 #intro.show .brand{opacity:1;filter:blur(0);transform:scale(1);letter-spacing:0;pointer-events:auto}
 #intro.show .brand em{opacity:1;animation:hintp 2s ease-in-out 2.4s infinite}
@@ -101,12 +102,12 @@ input,textarea,#okLink a{text-transform:none}
 
 </style>
 <div id="intro" aria-label="Wejście do aplikacji">
-  <video id="introV" muted playsinline webkit-playsinline autoplay preload="auto" poster="intro.jpg"><source src="intro.mp4" type="video/mp4"></video>
-  <button class="brand" id="brand" aria-label="APEX OPONY – wejdź"><b>APEX</b><span>OPONY</span><em>Dotknij nazwy, aby wejść</em></button>
+  <video id="introV" muted playsinline webkit-playsinline autoplay preload="auto" poster="/intro.jpg"><source src="/intro.mp4" type="video/mp4"></video>
+  <button class="brand" id="brand" aria-label="Wejdź"><b id="brandA">APEX</b><span id="brandB">OPONY</span><em>Dotknij nazwy, aby wejść</em></button>
   <div class="taphint">Dotknij ekranu</div>
 </div>
 <section class="scr on" id="s-start">
-  <div class="hero" id="hero" aria-hidden="true"><img src="hero.jpg" alt="" id="heroImg"></div>
+  <div class="hero" id="hero" aria-hidden="true"><img src="/hero.jpg" alt="" id="heroImg"></div>
   <div class="st-top">
     <div class="lbl" id="greet">DZIEŃ DOBRY</div>
     <h1>Zmień opony<br>bez kolejki</h1>
@@ -122,7 +123,7 @@ input,textarea,#okLink a{text-transform:none}
 <!-- WYCENA -->
 <style>
 .whead{display:flex;align-items:center;justify-content:space-between}
-#s-price{background:linear-gradient(180deg,rgba(11,11,11,.45) 0%,rgba(11,11,11,.5) 40%,rgba(11,11,11,.8) 85vh,#0B0B0B 100vh),url(hero.jpg) 80% 0/auto 100vh no-repeat #0B0B0B}
+#s-price{background:linear-gradient(180deg,rgba(11,11,11,.45) 0%,rgba(11,11,11,.5) 40%,rgba(11,11,11,.8) 85vh,#0B0B0B 100vh),url(/hero.jpg) 80% 0/auto 100vh no-repeat #0B0B0B}
 #s-price .card{background:linear-gradient(180deg,rgba(53,53,53,.82),rgba(36,36,36,.82));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #s-price .seg{background:rgba(27,27,27,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #s-price .tiny,#s-price .lines div{text-shadow:0 1px 6px rgba(0,0,0,.9)}
@@ -214,7 +215,7 @@ input,textarea,#okLink a{text-transform:none}
 <section class="scr" id="s-ok">
   <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
     <div class="map">
-      <img src="salon.jpg" alt="Wnętrze warsztatu z podnośnikiem i maszynami do opon" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.55))"></div>
+      <img src="/salon.jpg" alt="Wnętrze warsztatu z podnośnikiem i maszynami do opon" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.55))"></div>
       <div class="tag"><div class="lbl" id="okStatus">ZAREZERWOWANE</div><div class="num" style="font-weight:800;font-size:34px;margin-top:4px" id="okTime"></div><div class="tiny" id="okDate"></div></div>
     </div>
     <div class="kv" id="okKv"></div>

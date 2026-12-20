@@ -6,7 +6,9 @@ import { TenantScope } from './tenant.ts';
 import { quote, QuoteError } from './pricing.ts';
 import { availability, createBooking, cancelByToken, rescheduleByToken, publicBookingView, setStatus, BookingError } from './booking.ts';
 import { storageOverview, locationMap, labels, addLocations, listSets, getSet, intakeSet, moveSet, prepareSet, releaseSet, markPaid, remindSet, updateSet } from './storage.ts';
-import { login, logout, sessionUser, requirePerm, canSetStatus, AuthError, SESSION_HOURS, type SessionUser } from './auth.ts';
+import { login, logout, sessionUser, requirePerm, canSetStatus, changePassword, AuthError, SESSION_HOURS, type SessionUser } from './auth.ts';
+import { getSettings, saveWorkshop, saveHours, addStation, updateStation, savePrices } from './settings.ts';
+import { listTenants, createTenant, updateTenant } from './platform.ts';
 import { RateLimiter, sha256 } from './security.ts';
 import { minToTime, isDate } from './availability.ts';
 import { calendarRange, moveBooking, assignEmployee, addClosure, removeClosure, staffCreate, nextFreeToday, addWaitlist, listWaitlist, waitlistFor, setWaitlistStatus, notifyWaitlist, dashboard, listRequests } from './calendar.ts';
@@ -91,6 +93,12 @@ export function createApp(opts: AppOptions) {
     // Ochrona formularzy przed CSRF: zmiany tylko z tego samego źródła.
     if (m !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw new HttpError(403, 'Nieprawidłowe źródło żądania', 'FORBIDDEN');
 
+    // Aplikacja dla klientów danego warsztatu: /w/<adres-warsztatu>
+    if (p[0] === 'w' && m === 'GET') {
+      if (!p[1] || !TenantScope.bySlug(db, p[1])) throw new HttpError(404, 'Nie ma takiego warsztatu', 'NOT_FOUND');
+      if (p.length > 2) return serveStatic('/' + p.slice(2).join('/'), req, res);
+      return serveStatic('/index.html', req, res);
+    }
     if (p[0] !== 'api') return serveStatic(url.pathname, req, res);
 
     if (p[1] === 'health') return send(res, 200, { ok: true });
@@ -141,6 +149,12 @@ export function createApp(opts: AppOptions) {
       if (p[2] === 'logout' && m === 'POST') {
         logout(db, cookie(req, 'sid'));
         return send(res, 200, { ok: true }, { 'set-cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' });
+      }
+      if (p[2] === 'password' && m === 'POST') {
+        const u = sessionUser(db, cookie(req, 'sid'));
+        if (!u) throw new AuthError('NO_SESSION', 'Zaloguj się');
+        const body = await readJson(req);
+        return send(res, 200, changePassword(db, u.id, body.current, body.next, sha256(cookie(req, 'sid') ?? '')));
       }
       if (p[2] === 'me' && m === 'GET') {
         const u = sessionUser(db, cookie(req, 'sid'));
@@ -237,6 +251,17 @@ export function createApp(opts: AppOptions) {
         const body = await readJson(req);
         return send(res, 200, notifyWaitlist(staffScope(u), u.id, p[3], String(body.date ?? ''), String(body.time ?? '')));
       }
+      // ---------- ustawienia warsztatu ----------
+      if (p[2] === 'settings') {
+        const u = requirePerm(user, 'settings.write');
+        const sc = staffScope(u);
+        if (m === 'GET' && !p[3]) return send(res, 200, getSettings(sc));
+        if (m === 'POST' && p[3] === 'workshop') return send(res, 200, saveWorkshop(db, sc, u.id, await readJson(req)));
+        if (m === 'POST' && p[3] === 'hours') return send(res, 200, saveHours(db, sc, u.id, (await readJson(req)).days));
+        if (m === 'POST' && p[3] === 'prices') return send(res, 200, savePrices(db, sc, u.id, await readJson(req)));
+        if (m === 'POST' && p[3] === 'stations' && !p[4]) return send(res, 200, addStation(sc, u.id, (await readJson(req)).name));
+        if (m === 'POST' && p[3] === 'stations' && p[4]) return send(res, 200, updateStation(sc, u.id, p[4], await readJson(req)));
+      }
       // ---------- przechowalnia opon ----------
       if (p[2] === 'storage') {
         const id = p[4], act = p[5];
@@ -285,11 +310,12 @@ export function createApp(opts: AppOptions) {
       }
     }
 
-    // ---------- SuperAdmin: tylko liczby, bez danych osobowych klientów ----------
-    if (p[1] === 'admin' && p[2] === 'tenants' && m === 'GET') {
-      requirePerm(sessionUser(db, cookie(req, 'sid')), 'platform.read');
-      const rows = db.prepare(`SELECT id, slug, name, city, status, plan, created_at FROM tenants ORDER BY created_at`).all() as any[];
-      return send(res, 200, { tenants: rows.map((t) => ({ ...t, stats: new TenantScope(db, t).stats() })) });
+    // ---------- Administrator platformy: warsztaty, status, abonament – bez danych osobowych klientów ----------
+    if (p[1] === 'admin' && p[2] === 'tenants') {
+      const a = requirePerm(sessionUser(db, cookie(req, 'sid')), 'platform.read');
+      if (m === 'GET' && !p[3]) return send(res, 200, { tenants: listTenants(db) });
+      if (m === 'POST' && !p[3]) return send(res, 201, createTenant(db, a.id, await readJson(req)));
+      if (m === 'POST' && p[3]) return send(res, 200, updateTenant(db, a.id, p[3], await readJson(req)));
     }
 
     throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND');
