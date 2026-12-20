@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel warsztatu – APEX OPONY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('apex_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--or:#FF5B1F;--orG:linear-gradient(160deg,#FF8247 0%,#FF5B1F 45%,#E8460C 100%);--r:16px}
+[data-theme=dark]{color-scheme:dark;--bg:#0E0E0E;--bg2:#151515;--card:linear-gradient(180deg,#2E2E2E,#222);--cardF:#262626;--ln:#2E2E2E;--ln2:#222;--ink:#F1F1F1;--mut:#A9A9A9;--side:linear-gradient(180deg,#1C1C1C,#111);--in:#181818;--sh:inset 0 1px 0 rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.5);--hatch:repeating-linear-gradient(135deg,#1A1A1A 0 8px,#222 8px 16px)}
+[data-theme=light]{color-scheme:light;--bg:#F2F2EF;--bg2:#FFFFFF;--card:linear-gradient(180deg,#FFFFFF,#F7F7F4);--cardF:#FFFFFF;--ln:#E2E2DC;--ln2:#ECECE7;--ink:#1A1A1A;--mut:#5C6066;--side:linear-gradient(180deg,#FFFFFF,#F4F4F1);--in:#FFFFFF;--sh:0 1px 0 rgba(0,0,0,.04),0 10px 26px rgba(0,0,0,.08);--hatch:repeating-linear-gradient(135deg,#ECECE7 0 8px,#F5F5F2 8px 16px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,.num{font-family:Orbitron,Inter,sans-serif}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:800}
+h2{margin:0;font-size:18px;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+input::placeholder,textarea::placeholder{text-transform:none}
+input,select,textarea{min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--in);padding:0 12px;font-size:16px;width:100%}
+textarea{padding:10px 12px;min-height:70px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mut)}
+.btn{min-height:46px;padding:0 18px;border-radius:14px;background:var(--orG);color:#121212;font-weight:700;box-shadow:0 8px 24px rgba(255,91,31,.3)}
+.btn2{min-height:42px;padding:0 14px;border-radius:12px;background:var(--cardF);border:1px solid var(--ln);font-weight:600;white-space:nowrap}
+.btn2.on{background:var(--ink);color:var(--bg)}
+.mut{color:var(--mut)}.tiny{font-size:13px;color:var(--mut)}
+.lbl{font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:.1em;color:var(--or)}
+.card{background:var(--card);box-shadow:var(--sh);border:1px solid var(--ln2);border-radius:var(--r);padding:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LOGOWANIE -->
+<style>
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login form{width:min(380px,100%);display:flex;flex-direction:column;gap:12px}
+.err{color:#FF6B4A;font-size:14px;min-height:20px}
+</style>
+<section id="login" hidden>
+  <form class="card" id="loginForm" style="padding:26px">
+    <div class="row" style="justify-content:space-between"><div class="lbl">PANEL WARSZTATU</div><button type="button" class="btn2" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button></div>
+    <h1>Zaloguj się</h1>
+    <label class="f">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label class="f">Hasło<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <label class="f" id="lTotpWrap" hidden>Kod z aplikacji uwierzytelniającej<input id="lTotp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <div class="err" id="lErr" role="alert"></div>
+    <button class="btn" type="submit">Zaloguj</button>
+  </form>
+</section>
+
+<!-- APLIKACJA -->
+<style>
+#app{display:flex;min-height:100vh}
+.side{width:236px;flex:none;background:var(--side);border-right:1px solid var(--ln);padding:20px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{font-family:Orbitron,sans-serif;font-weight:800;font-size:15px;padding:0 10px 14px;display:flex;gap:10px;align-items:center}
+.nav button{width:100%;min-height:46px;border-radius:12px;padding:0 14px;text-align:left;font-weight:600;font-size:14px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+.nav button.on{background:var(--orG);color:#121212}
+.cnt{font-size:12px;background:var(--or);color:#121212;border-radius:999px;padding:1px 8px}
+.nav button.on .cnt{background:#121212;color:var(--or)}
+main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:column;gap:16px}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.bnav{display:none}
+@media(max-width:860px){
+  .side{display:none}
+  main{padding-bottom:96px}
+  .bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+  .bnav button{min-height:52px;border-radius:12px;font-size:12px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .bnav button.on{color:var(--or)}
+  .bnav svg{width:22px;height:22px}
+  h1{font-size:22px}
+  .ph .btn2{min-height:40px;padding:0 11px}
+}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1F1F1F;color:#F1F1F1;border:1px solid #333;border-radius:14px;padding:12px 16px;z-index:60;box-shadow:0 18px 40px rgba(0,0,0,.4);max-width:calc(100% - 24px);display:none}
+.toast.on{display:block}.toast.bad{border-color:#FF6B4A}
+</style>
+<div id="app" hidden>
+  <aside class="side">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF5B1F" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span id="wsName">Warsztat</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div class="tiny" id="whoami" style="padding:0 10px"></div>
+      <button class="btn2" data-theme-toggle>Jasny / ciemny</button>
+      <button class="btn2" id="logout">Wyloguj</button>
+    </div>
+  </aside>
+  <main id="main"></main>
+  <nav class="bnav" id="bnav"></nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- MODAL -->
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.modal.on{display:flex}
+.sheet{background:var(--bg2);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--ln)}
+@media(min-width:861px){.modal{align-items:center}.sheet{border-radius:22px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--ln);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:var(--cardF)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.on{outline:2px solid var(--ink)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.slots button{min-height:42px;border-radius:10px;border:1px solid var(--ln);font-weight:600;font-family:Orbitron,sans-serif;font-size:13px}
+.slots button.on{background:var(--orG);color:#121212;border-color:transparent}
+.qline{display:flex;justify-content:space-between;font-size:14px;gap:10px}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<!-- KALENDARZ -->
+<style>
+.cal{overflow:auto;background:var(--bg2);border:1px solid var(--ln);border-radius:var(--r);position:relative}
+.cg{display:grid;position:relative}
+.ch{position:sticky;top:0;z-index:3;background:var(--bg2);padding:10px 8px;font-weight:600;font-size:13px;border-bottom:1px solid var(--ln);text-align:center}
+.ch.today{color:var(--or)}
+.tcol .hr{border-bottom:1px solid var(--ln2);font-size:11px;color:var(--mut);padding:2px 6px}
+.ccol{position:relative;border-left:1px solid var(--ln2)}
+.ccol .ln{border-bottom:1px solid var(--ln2)}
+.ccol.drop{background:rgba(255,91,31,.06)}
+.bk{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;line-height:1.25;overflow:hidden;text-align:left;color:#111;box-shadow:0 4px 12px rgba(0,0,0,.25);border-left:5px solid rgba(0,0,0,.25);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.bk b{font-family:Orbitron,sans-serif;font-size:12.5px}
+.bk.dragging{opacity:.85;z-index:30;box-shadow:0 14px 30px rgba(0,0,0,.45);outline:2px solid #fff}
+.bk.faded{opacity:.45}
+.cls{position:absolute;left:0;right:0;background:var(--hatch);font-size:11px;color:var(--mut);padding:4px 6px;overflow:hidden;border-top:1px solid var(--ln)}
+.ghost{position:absolute;left:4px;right:4px;border:2px dashed var(--or);border-radius:10px;pointer-events:none;z-index:25;font-size:12px;font-weight:700;color:var(--or);padding:4px 8px;background:rgba(255,91,31,.08)}
+.now{position:absolute;left:0;right:0;height:2px;background:#EF4444;z-index:4}
+.legendBox summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.month .md{min-height:86px;border-radius:12px;background:var(--cardF);border:1px solid var(--ln2);padding:8px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.month .md.out{opacity:.35}.month .md.today{outline:2px solid var(--or)}
+.month .dots{display:flex;flex-wrap:wrap;gap:3px}.month .dots i{width:8px;height:8px;border-radius:50%}
+.month .hd{font-size:12px;color:var(--mut);text-align:center;font-weight:600}
+</style>
+
+<!-- PULPIT / LISTY -->
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card);box-shadow:var(--sh);border:1px solid var(--ln2);border-radius:16px;padding:14px 16px}
+.tile b{display:block;font-family:Orbitron,sans-serif;font-size:24px;margin-top:4px}
+.tile.or{background:var(--orG);color:#121212;border:0}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px}
+.bars div{flex:1;background:var(--or);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{background:var(--cardF);border:1px solid var(--ln2);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.rack{display:grid;gap:6px;min-width:max-content}
+.cell{min-height:52px;border-radius:10px;padding:4px 6px;display:flex;flex-direction:column;justify-content:center;color:#111;font-size:11px;line-height:1.2;text-align:left}
+.cell b{font-family:Orbitron,sans-serif;font-size:11px}.cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.free{border:1px dashed var(--ln);color:var(--mut);background:transparent}
+.qrbox{background:#fff;border-radius:12px;padding:4px;line-height:0}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;color:#111}
+</style>
+
+<script src="/qr.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const zl=g=>(g/100).toLocaleString('pl-PL',{minimumFractionDigits:g%100?2:0,maximumFractionDigits:2})+' zł';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const toT=m=>Math.floor(m/60)+':'+pad(m%60);
+const DN=['Nd','Pon','Wt','Śr','Czw','Pt','Sob'];
+const DL=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const MN=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const MN1=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const dLong=s=>{const d=parse(s);return DL[d.getDay()]+', '+d.getDate()+' '+MN[d.getMonth()]};
+const ST={new:['Nowe','#FF7A3D'],pending:['Oczekuje na potwierdzenie','#F5B301'],confirmed:['Potwierdzone','#5B9BFF'],arrived:['Klient przyjechał','#A78BFA'],in_progress:['W realizacji','#22D3EE'],ready:['Do odbioru','#4ADE80'],done:['Zakończone','#9CA3AF'],cancelled:['Anulowane','#F87171'],no_show:['Nie przyjechał','#FB7185']};
+const ACTIVE=['new','pending','confirmed','arrived','in_progress','ready'];
+
+/* ---------- motyw ---------- */
+function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('apex_theme',t)}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-theme-toggle]'))toggleTheme()});
+
+/* ---------- API ---------- */
+async function api(method,path,body){
+  const r=await fetch('/api'+path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&path!=='/auth/login'){showLogin();throw new Error(j.message||'Zaloguj się')}
+  if(!r.ok){const e=new Error(j.message||'Błąd');e.code=j.error;e.status=r.status;throw e}
+  return j;
+}
+let tt;function toast(msg,bad){const t=$('toast');t.textContent=msg;t.classList.toggle('bad',!!bad);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
+
+/* ---------- stan ---------- */
+const S={me:null,ws:null,cfg:null,view:'dash',cv:'day',date:ymd(new Date()),cal:null,reqCount:0};
+const canEdit=()=>['owner','manager','reception'].includes(S.me?.role);
+
+/* ---------- logowanie ---------- */
+function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lEmail').focus()}
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();$('lErr').textContent='';
+  try{
+    await api('POST','/auth/login',{email:$('lEmail').value,password:$('lPass').value,totp:$('lTotp').value||undefined});
+    $('lPass').value='';$('lTotp').value='';start();
+  }catch(err){if(err.code==='TOTP_REQUIRED'){$('lTotpWrap').hidden=false;$('lTotp').focus()}$('lErr').textContent=err.message}
+};
+$('logout').onclick=async()=>{try{await api('POST','/auth/logout',{})}catch(e){}showLogin()};
+
+const VIEWS=[['dash','Pulpit','M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],['cal','Kalendarz','M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['req','Zgłoszenia','M4 4h16v12H5.2L4 17.2zM8 9h8M8 12h5'],['wait','Lista rezerwowa','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],['store','Przechowalnia','M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10']];
+function renderNav(){
+  const item=(v,mobile)=>'<button data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+(mobile?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+v[2]+'"/></svg>':'')+'<span>'+(mobile&&v[0]==='wait'?'Rezerwowa':mobile&&v[0]==='store'?'Magazyn':v[1])+'</span>'+(!mobile&&v[0]==='req'&&S.reqCount?'<span class="cnt">'+S.reqCount+'</span>':'')+'</button>';
+  const vs=VIEWS.filter(v=>v[0]!=='wait'||canEdit());
+  $('nav').innerHTML=vs.map(v=>item(v,false)).join('');
+  $('bnav').innerHTML=vs.map(v=>item(v,true)).join('');
+  $('bnav').style.gridTemplateColumns='repeat('+vs.length+',minmax(0,1fr))';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#nav button,#bnav button');if(b){S.view=b.dataset.v;render()}});
+
+async function start(){
+  try{
+    const me=await api('GET','/auth/me');
+    if(!me.workshop){$('lErr').textContent='To konto nie należy do warsztatu.';showLogin();return}
+    S.me=me.user;S.ws=me.workshop;
+    S.cfg=await api('GET','/staff/config');
+    $('wsName').textContent=S.ws.name;$('whoami').textContent=S.me.name+' · '+({owner:'właściciel',manager:'kierownik',reception:'recepcja',mechanic:'mechanik',storekeeper:'magazynier'}[S.me.role]||S.me.role);
+    document.title='Panel – '+S.ws.name;
+    $('login').hidden=true;$('app').hidden=false;
+    if(S.me.role==='storekeeper')S.view='store';
+    refreshReqCount();render();openFromHash();
+  }catch(e){showLogin()}
+}
+async function refreshReqCount(){try{S.reqCount=(await api('GET','/staff/requests')).requests.length}catch(e){}renderNav()}
+
+function render(){renderNav();({dash:vDash,cal:vCal,req:vReq,wait:vWait,store:vStore})[S.view]()}
+
+/* ---------- PULPIT ---------- */
+async function vDash(){
+  const m=$('main');m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT</div><h1>'+esc(S.ws.name)+'</h1></div><button class="btn2" data-theme-toggle>Jasny / ciemny</button></div><div class="tiny">Wczytuję…</div>';
+  const d=await api('GET','/staff/dashboard');const t=d.tiles;
+  const tiles=[['Dzisiejsze wizyty',t.todayVisits,1],['Nowe zgłoszenia',t.newRequests],['Oczekują na potwierdzenie',t.pending],['Teraz w warsztacie',t.inProgress],['Do odbioru',t.readyForPickup],['Zakończone dziś',t.doneToday],['Wolne godziny dziś',t.freeStartsToday],['Obłożenie stanowisk dziś',t.occupancyTodayPct+'%'],['Przychód dziś',zl(t.revenueToday_gr)],['Przychód w tym miesiącu',zl(t.revenueMonth_gr)],['Zarezerwowane w miesiącu',zl(t.bookedMonth_gr)],['Klienci',t.customers],['Lista rezerwowa',t.waitlist]];
+  const max=Math.max(1,...d.daily.map(x=>x.revenue_gr));
+  const names=Object.fromEntries(S.cfg.services.map(s=>[s.code,s.name]));
+  const topMax=Math.max(1,...d.topServices.map(x=>x.n));
+  m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT · '+esc(dLong(d.today))+'</div><h1>'+esc(S.ws.name)+'</h1></div><div class="row"><button class="btn" id="dAdd">+ Dodaj wizytę</button></div></div>'+
+  '<div class="tiles">'+tiles.map(x=>'<div class="tile'+(x[2]?' or':'')+'"><span class="'+(x[2]?'':'tiny')+'">'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div>'+
+  '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><h2>Przychód – ostatnie 30 dni</h2><div class="tiny" style="margin:4px 0 12px">Tylko zakończone wizyty</div><div class="bars">'+d.daily.map(x=>'<div title="'+esc(x.date+': '+zl(x.revenue_gr)+', '+x.visits+' wiz.')+'" style="height:'+Math.round(x.revenue_gr/max*100)+'%"></div>').join('')+'</div></div>'+
+  '<div class="card"><h2>Najpopularniejsze usługi</h2><div class="tiny" style="margin:4px 0 12px">Ostatnie 12 miesięcy</div><div class="list">'+d.topServices.map(x=>'<div><div class="row" style="justify-content:space-between;font-size:14px"><span>'+esc(names[x.service_code]||x.service_code)+'</span><b>'+x.n+'</b></div><div style="height:8px;border-radius:4px;background:var(--ln);margin-top:4px"><div style="height:8px;border-radius:4px;background:var(--or);width:'+Math.round(x.n/topMax*100)+'%"></div></div></div>').join('')+'</div></div></div>';
+  $('dAdd').onclick=()=>addModal(d.today);
+  if(!canEdit())$('dAdd').remove();
+}
+
+/* ---------- KALENDARZ ---------- */
+const R=48; // px na 30 min
+function weekStart(s){const d=parse(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)}
+function range(){
+  if(S.cv==='day')return[S.date,S.date];
+  if(S.cv==='week'){const a=weekStart(S.date);return[a,addD(a,6)]}
+  const d=parse(S.date);const a=ymd(new Date(d.getFullYear(),d.getMonth(),1));const b=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));return[weekStart(a),addD(weekStart(b),6)];
+}
+async function loadCal(){const[a,b]=range();S.cal=await api('GET','/staff/calendar?from='+a+'&to='+b)}
+function hoursFor(date){return S.cal.hours.find(h=>h.dow===parse(date).getDay())}
+async function vCal(){
+  const m=$('main');
+  const [a,b]=range();
+  const title=S.cv==='day'?dLong(S.date):S.cv==='week'?(parse(a).getDate()+' '+MN[parse(a).getMonth()]+' – '+parse(addD(a,5)).getDate()+' '+MN[parse(addD(a,5)).getMonth()]):MN1[parse(S.date).getMonth()]+' '+parse(S.date).getFullYear();
+  m.innerHTML='<div class="ph"><div><div class="lbl">KALENDARZ</div><h1 style="text-transform:none">'+esc(title.replace(/^./,c=>c.toUpperCase()))+'</h1></div>'+
+  '<div class="row"><div class="row" style="gap:4px">'+[['day','Dzień'],['week','Tydzień'],['month','Miesiąc']].map(v=>'<button class="btn2 '+(S.cv===v[0]?'on':'')+'" data-cv="'+v[0]+'">'+v[1]+'</button>').join('')+'</div>'+
+  '<div class="row" style="gap:4px"><button class="btn2" data-nav="-1" aria-label="Wstecz">‹</button><button class="btn2" data-nav="0">Dziś</button><button class="btn2" data-nav="1" aria-label="Dalej">›</button></div>'+
+  (canEdit()?'<button class="btn2" id="cBlock">Zablokuj termin</button><button class="btn" id="cAdd">+ Wizyta</button>':'')+'</div></div>'+
+  '<details class="legendBox"><summary class="tiny">Legenda kolorów statusów</summary><div class="legend" style="margin-top:8px">'+Object.entries(ST).map(([k,v])=>'<span><i style="background:'+v[1]+'"></i>'+v[0]+'</span>').join('')+'</div></details>'+
+  '<div id="calBody" class="tiny">Wczytuję…</div>';
+  m.querySelectorAll('[data-cv]').forEach(x=>x.onclick=()=>{S.cv=x.dataset.cv;vCal()});
+  m.querySelectorAll('[data-nav]').forEach(x=>x.onclick=()=>{const n=+x.dataset.nav;if(!n)S.date=ymd(new Date());else if(S.cv==='day'){let d=addD(S.date,n);if(parse(d).getDay()===0)d=addD(d,n);S.date=d}else if(S.cv==='week')S.date=addD(S.date,7*n);else{const d=parse(S.date);S.date=ymd(new Date(d.getFullYear(),d.getMonth()+n,1))}vCal()});
+  if(canEdit()){$('cAdd').onclick=()=>addModal(S.date);$('cBlock').onclick=()=>blockModal(S.date)}
+  await loadCal();
+  const body=$('calBody');body.className='';
+  if(S.cv==='month')return monthView(body);
+  timeGrid(body);
+}
+function timeGrid(body){
+  const cols=S.cv==='day'?S.cal.stations.map(s=>({key:s.id,date:S.date,station:s.id,label:s.name})):Array.from({length:6},(_,i)=>{const d=addD(range()[0],i);return{key:d,date:d,station:null,label:DN[parse(d).getDay()]+' '+parse(d).getDate()+'.'+pad(parse(d).getMonth()+1)}});
+  const hs=cols.map(c=>hoursFor(c.date)).filter(Boolean);
+  const open=hs.length?Math.min(...hs.map(h=>h.open_min)):480,close=hs.length?Math.max(...hs.map(h=>h.close_min)):1020;
+  const H=(close-open)/30*R;
+  const today=ymd(new Date());
+  let h='<div class="cal" id="calWrap"><div class="cg" style="grid-template-columns:56px repeat('+cols.length+',minmax('+(S.cv==='day'?200:130)+'px,1fr))"><div class="ch"></div>'+cols.map(c=>'<div class="ch'+(c.date===today&&S.cv==='week'?' today':'')+'">'+esc(c.label)+'</div>').join('');
+  h+='<div class="tcol">';for(let t=open;t<close;t+=30)h+='<div class="hr" style="height:'+R+'px">'+(t%60?'':toT(t))+'</div>';h+='</div>';
+  for(const c of cols){
+    const hr=hoursFor(c.date);
+    h+='<div class="ccol" data-date="'+c.date+'" data-station="'+(c.station||'')+'" style="height:'+H+'px">';
+    for(let t=open;t<close;t+=30)h+='<div class="ln" style="height:'+R+'px"></div>';
+    if(!hr)h+='<div class="cls" style="top:0;bottom:0">Zamknięte</div>';
+    else{
+      if(hr.open_min>open)h+='<div class="cls" style="top:0;height:'+((hr.open_min-open)/30*R)+'px"></div>';
+      if(hr.close_min<close)h+='<div class="cls" style="top:'+((hr.close_min-open)/30*R)+'px;bottom:0">Zamknięte</div>';
+      if(hr.break_start!=null)h+='<div class="cls" style="top:'+((hr.break_start-open)/30*R)+'px;height:'+((hr.break_end-hr.break_start)/30*R)+'px">Przerwa</div>';
+    }
+    S.cal.closures.filter(x=>x.date===c.date&&(c.station?(x.station_id===null||x.station_id===c.station):true)).forEach(x=>{
+      const st=S.cal.stations.find(s=>s.id===x.station_id);
+      h+='<button class="cls" data-closure="'+x.id+'" style="top:'+((Math.max(x.start_min,open)-open)/30*R)+'px;height:'+((Math.min(x.end_min,close)-Math.max(x.start_min,open))/30*R)+'px;text-align:left;z-index:2">🔒 '+esc(x.reason||'Blokada')+(S.cv==='week'&&st?' · '+esc(st.name):'')+'</button>';
+    });
+    if(c.date===today){const n=new Date(),nm=n.getHours()*60+n.getMinutes();if(nm>open&&nm<close)h+='<div class="now" style="top:'+((nm-open)/30*R)+'px"></div>'}
+    const bks=S.cal.bookings.filter(b=>b.date===c.date&&(c.station?b.station_id===c.station:true)&&b.status!=='cancelled');
+    // w widoku tygodnia nakładające się wizyty dzielą szerokość kolumny
+    const lane=S.cv==='week'?lanes(bks):null;
+    for(const b of bks){
+      const top=(b.start_min-open)/30*R+2,ht=Math.max(18,(b.end_min-b.start_min)/30*R-4);
+      const L=lane?.get(b.id);
+      const pos=L?'left:calc('+(L.i*100/L.n)+'% + 2px);right:calc('+((L.n-L.i-1)*100/L.n)+'% + 2px);':'';
+      const col=ST[b.status][1];
+      const stn=S.cal.stations.findIndex(s=>s.id===b.station_id)+1;
+      h+='<button class="bk'+(ACTIVE.includes(b.status)?'':' faded')+'" data-id="'+b.id+'" style="top:'+top+'px;height:'+ht+'px;background:'+col+';'+pos+'" aria-label="'+esc(b.time+' '+b.plate+' '+ST[b.status][0])+'">'+
+        (S.cv==='day'?'<b>'+esc(b.time)+' '+esc(b.plate)+'</b>'+(ht>40?'<br>'+esc(b.service):'')+(ht>58?'<br>'+esc(b.customer)+' · '+zl(b.total_gr):'')
+        :'<b>'+esc(b.time)+'</b> <span style="opacity:.75">St.'+stn+'</span><br><b>'+esc(b.plate)+'</b>'+(ht>58&&(!L||L.n<3)?'<br>'+esc(b.customer):''))+'</button>';
+    }
+    h+='</div>';
+  }
+  h+='</div></div><div class="tiny" style="margin-top:6px">'+(canEdit()?'Przeciągnij wizytę, żeby zmienić godzinę'+(S.cv==='day'?' lub stanowisko':' lub dzień')+'. Na telefonie przytrzymaj kartę, potem przesuń. ':'')+'Kliknij wizytę, żeby zobaczyć szczegóły i zmienić status.</div>';
+  body.innerHTML=h;
+  body.querySelectorAll('[data-closure]').forEach(x=>x.onclick=()=>closureModal(x.dataset.closure));
+  if(S.cv==='day'&&S.date===today){const w=$('calWrap');const n=new Date();w.scrollTop=Math.max(0,((n.getHours()*60+n.getMinutes())-open)/30*R-120)}
+  setupDrag(body,open,close);
+}
+function lanes(bks){
+  const m=new Map(),sorted=[...bks].sort((a,b)=>a.start_min-b.start_min);
+  let cluster=[],end=-1;
+  const flush=()=>{const n=Math.max(1,...cluster.map(c=>c.i+1));cluster.forEach(c=>m.set(c.id,{i:c.i,n}));cluster=[]};
+  for(const b of sorted){
+    if(b.start_min>=end&&cluster.length)flush();
+    const busy=cluster.filter(c=>c.end>b.start_min).map(c=>c.i);
+    let i=0;while(busy.includes(i))i++;
+    cluster.push({id:b.id,i,end:b.end_min});end=Math.max(end,b.end_min);
+  }
+  if(cluster.length)flush();
+  return m;
+}
+function setupDrag(body,open,close){
+  body.querySelectorAll('.bk').forEach(el=>{
+    let st=null,timer=null,ghost=null,target=null;
+    const b=S.cal.bookings.find(x=>x.id===el.dataset.id);
+    const startDrag=(e)=>{st.drag=true;el.classList.add('dragging');try{el.setPointerCapture(e.pointerId)}catch(_){}ghost=document.createElement('div');ghost.className='ghost';};
+    el.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      st={x:e.clientX,y:e.clientY,drag:false,top:parseFloat(el.style.top)};
+      if(!canEdit()||!ACTIVE.includes(b.status))return;
+      if(e.pointerType!=='mouse')timer=setTimeout(()=>{startDrag(e);el.style.touchAction='none';navigator.vibrate?.(20)},350);
+    });
+    el.addEventListener('pointermove',e=>{
+      if(!st)return;
+      const dx=e.clientX-st.x,dy=e.clientY-st.y;
+      if(!st.drag){if(Math.hypot(dx,dy)>8){clearTimeout(timer);if(e.pointerType==='mouse'&&canEdit()&&ACTIVE.includes(b.status))startDrag(e);else{st=null;return}}else return}
+      e.preventDefault();
+      el.style.transform='translate('+dx+'px,'+dy+'px)';
+      const under=[...body.querySelectorAll('.ccol')].find(c=>{const r=c.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right});
+      body.querySelectorAll('.ccol.drop').forEach(c=>c.classList.remove('drop'));
+      if(!under){ghost.remove();target=null;return}
+      under.classList.add('drop');
+      const rect=under.getBoundingClientRect();
+      const dur=b.end_min-b.start_min;
+      let m=open+Math.round(((e.clientY-rect.top)-(st.y-el.getBoundingClientRect().top+dy))/R*2)*15;
+      m=Math.max(open,Math.min(close-dur,m));
+      target={date:under.dataset.date,station:under.dataset.station||b.station_id,min:m};
+      ghost.style.top=((m-open)/30*R+2)+'px';ghost.style.height=((dur)/30*R-4)+'px';
+      const stn=S.cal.stations.find(s=>s.id===target.station);
+      ghost.textContent=toT(m)+(S.cv==='day'?' · '+(stn?.name||''):'');
+      under.appendChild(ghost);
+    });
+    const end=async e=>{
+      clearTimeout(timer);
+      if(!st)return;
+      const wasDrag=st.drag;st=null;
+      el.classList.remove('dragging');el.style.transform='';el.style.touchAction='';
+      body.querySelectorAll('.ccol.drop').forEach(c=>c.classList.remove('drop'));ghost?.remove();
+      if(!wasDrag){if(e.type==='pointerup')detailModal(b.id);return}
+      if(!target)return;
+      if(target.date===b.date&&target.station===b.station_id&&target.min===b.start_min)return;
+      try{
+        const r=await api('POST','/staff/bookings/'+b.id+'/move',{date:target.date,time:toT(target.min),stationId:target.station});
+        toast('Przeniesiono na '+r.time+(target.date!==b.date?', '+dLong(target.date):''));
+        await loadCal();timeGrid($('calBody'));
+        if(r.waitlist?.length)waitlistOffer(r.waitlist,b.date,b.time);
+      }catch(err){toast(err.message,true);timeGrid($('calBody'))}
+    };
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+    el.addEventListener('click',e=>{if(e.detail===0)detailModal(b.id)}); // klawiatura
+  });
+}
+function monthView(body){
+  const d=parse(S.date),mon=d.getMonth(),[a]=range(),today=ymd(new Date());
+  let h='<div class="month">'+['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map(x=>'<div class="hd">'+x+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const day=addD(a,i);const x=parse(day);if(i>=35&&x.getMonth()!==mon)break;
+    const bs=S.cal.bookings.filter(b=>b.date===day&&b.status!=='cancelled');
+    const sum=bs.filter(b=>b.status!=='no_show').reduce((s,b)=>s+b.total_gr,0);
+    const cl=S.cal.closures.some(c=>c.date===day&&c.station_id===null&&c.start_min===0&&c.end_min>=1440);
+    h+='<button class="md'+(x.getMonth()!==mon?' out':'')+(day===today?' today':'')+'" data-day="'+day+'"><b>'+x.getDate()+'</b>'+(cl?'<span class="tiny">🔒 wolne</span>':'')+(bs.length?'<span>'+bs.length+' wiz. · '+zl(sum)+'</span><span class="dots">'+bs.slice(0,24).map(b=>'<i style="background:'+ST[b.status][1]+'"></i>').join('')+'</span>':'')+'</button>';
+  }
+  body.innerHTML=h+'</div>';
+  body.querySelectorAll('[data-day]').forEach(x=>x.onclick=()=>{S.date=x.dataset.day;S.cv='day';vCal()});
+}
+
+/* ---------- MODAL ---------- */
+function openModal(html){$('sheet').innerHTML=html;$('modal').classList.add('on');$('sheet').querySelector('input,select,button')?.focus()}
+function closeModal(){$('modal').classList.remove('on')}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')||e.target.closest('[data-close]'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+const head=(lbl,title)=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="lbl">'+lbl+'</div><h2 style="margin-top:4px">'+title+'</h2></div><button class="btn2" data-close aria-label="Zamknij">✕</button></div>';
+
+function detailModal(id){
+  const b=S.cal?.bookings.find(x=>x.id===id);if(!b)return;
+  const emp=S.cal.employees;
+  const stn=S.cal.stations.find(s=>s.id===b.station_id);
+  const allowed=S.me.role==='mechanic'?['arrived','in_progress','ready','done']:Object.keys(ST);
+  openModal(head('WIZYTA '+esc(b.number),esc(b.plate)+' · '+esc(b.customer))+
+   '<div class="row"><span class="badge" style="background:'+ST[b.status][1]+'">'+ST[b.status][0]+'</span><span class="tiny">'+esc(dLong(b.date))+', '+esc(b.time)+'–'+esc(b.end)+' · '+esc(stn?.name||'')+'</span></div>'+
+   '<div class="card" style="display:flex;flex-direction:column;gap:6px">'+b.lines.map(l=>'<div class="qline"><span>'+esc(l.label)+'</span><b>'+zl(l.amount_gr)+'</b></div>').join('')+'<div class="qline" style="border-top:1px solid var(--ln);padding-top:6px"><span>Razem</span><b class="num" style="color:var(--or)">'+zl(b.total_gr)+'</b></div></div>'+
+   '<div class="tiny">Tel. <a href="tel:'+esc(b.phone)+'" style="color:var(--or)">'+esc(b.phone)+'</a> · '+esc([b.make,b.model].filter(Boolean).join(' ')||'auto')+' · źródło: '+esc(b.source)+(b.notes?'<br>Uwagi: '+esc(b.notes):'')+'</div>'+
+   (b.service_code==='storage_pickup'||b.lines.some(l=>/przechow/i.test(l.label))?'<div class="row"><button class="btn2" id="dStore">Opony klienta w przechowalni</button>'+(canStore()?'<button class="btn2" id="dIn">Przyjmij opony do przechowalni</button>':'')+'</div>':'')+
+   '<div><div class="tiny" style="margin-bottom:6px">Zmień status</div><div class="chips">'+allowed.map(k=>'<button class="chip'+(k===b.status?' on':'')+'" data-st="'+k+'"><i style="background:'+ST[k][1]+'"></i>'+ST[k][0]+'</button>').join('')+'</div></div>'+
+   (canEdit()&&ACTIVE.includes(b.status)?
+   '<label class="f">Pracownik<select id="dEmp"><option value="">— nieprzypisany —</option>'+emp.map(e=>'<option value="'+e.id+'"'+(e.id===b.employee_id?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select></label>'+
+   '<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>Przenieś wizytę</b><div class="grid2"><label class="f">Dzień<input type="date" id="mDate" value="'+b.date+'"></label><label class="f">Godzina<input type="time" id="mTime" step="900" value="'+pad(Math.floor(b.start_min/60))+':'+pad(b.start_min%60)+'"></label></div><label class="f">Stanowisko<select id="mSt">'+S.cal.stations.map(s=>'<option value="'+s.id+'"'+(s.id===b.station_id?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><button class="btn2" id="mGo">Przenieś</button></div>':''));
+  $('sheet').querySelectorAll('[data-st]').forEach(x=>x.onclick=async()=>{
+    const s=x.dataset.st;if(s===b.status)return;
+    if((s==='cancelled'||s==='no_show')&&!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent=ST[s][0]+' – na pewno?';return}
+    try{const r=await api('POST','/staff/bookings/'+b.id+'/status',{status:s});toast('Status: '+ST[s][0]);closeModal();await refresh();refreshReqCount();if(r.waitlist?.length)waitlistOffer(r.waitlist,b.date,b.time)}catch(e){toast(e.message,true)}
+  });
+  $('dStore')&&($('dStore').onclick=()=>{closeModal();S.view='store';S.st.tab='sets';S.st.status='active';S.st.q=b.plate;render()});
+  $('dIn')&&($('dIn').onclick=()=>intakeModal({q:b.phone,name:b.customer,phone:b.phone,plate:b.plate}));
+  $('dEmp')&&($('dEmp').onchange=async e=>{try{await api('POST','/staff/bookings/'+b.id+'/employee',{employeeId:e.target.value||null});b.employee_id=e.target.value;toast('Przypisano pracownika')}catch(err){toast(err.message,true)}});
+  $('mGo')&&($('mGo').onclick=async()=>{const t=$('mTime').value.replace(/^0/,'');try{const r=await api('POST','/staff/bookings/'+b.id+'/move',{date:$('mDate').value,time:t,stationId:$('mSt').value});toast('Przeniesiono na '+r.time);closeModal();await refresh();if(r.waitlist?.length)waitlistOffer(r.waitlist,b.date,b.time)}catch(e){toast(e.message,true)}});
+}
+async function refresh(){if(S.view==='cal'){await loadCal();S.cv==='month'?monthView($('calBody')):timeGrid($('calBody'))}else render()}
+
+function waitlistOffer(list,date,time){
+  openModal(head('ZWOLNIŁ SIĘ TERMIN',esc(dLong(date))+', '+esc(time))+'<div class="tiny">Te osoby z listy rezerwowej czekają na termin tego dnia. Wiadomość w wersji testowej jest tylko zapisywana, nic nie jest wysyłane.</div><div class="list">'+
+   list.map(w=>'<div class="li"><div><b>'+esc(w.name)+'</b><div class="tiny">'+esc(w.phone)+(w.notes?' · '+esc(w.notes):'')+'</div></div><button class="btn2" data-notify="'+w.id+'">Powiadom (demo)</button></div>').join('')+'</div>');
+  $('sheet').querySelectorAll('[data-notify]').forEach(x=>x.onclick=async()=>{try{const r=await api('POST','/staff/waitlist/'+x.dataset.notify+'/notify',{date,time});x.textContent='Zapisano ✓';x.disabled=true;toast('Treść: '+r.body)}catch(e){toast(e.message,true)}});
+}
+
+/* ---------- dodawanie wizyty ---------- */
+function addModal(date){
+  const c=S.cfg;
+  const q={service:'tire_change',vehicle:'car',rim:'alloy',rimSize:16,wheels:4,options:[],extras:[]};
+  let sel=null,walk=false;
+  openModal(head('NOWA WIZYTA','Dodaj klienta')+
+   '<div class="chips"><button class="chip on" data-k="phone">Klient telefoniczny</button><button class="chip" data-k="walk">Bez rezerwacji – teraz</button></div>'+
+   '<label class="f">Usługa<select id="aSvc">'+c.services.map(s=>'<option value="'+s.code+'">'+esc(s.name)+'</option>').join('')+'</select></label>'+
+   '<div class="grid2"><label class="f">Pojazd<select id="aVeh">'+c.vehicleTypes.map(v=>'<option value="'+v.code+'">'+esc(v.label)+'</option>').join('')+'</select></label><label class="f">Liczba kół<input id="aWh" type="number" min="1" max="6" value="4"></label></div>'+
+   '<div class="grid2"><label class="f">Felgi<select id="aRim"><option value="alloy">Aluminiowe</option><option value="steel">Stalowe</option></select></label><label class="f">Rozmiar<select id="aSize">'+c.rimSizes.map(s=>'<option'+(s===16?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+   '<div class="chips">'+c.options.concat(c.extras).map(o=>'<button class="chip" data-opt="'+o.code+'" data-kind="'+(c.options.includes(o)?'options':'extras')+'">'+esc(o.label)+'</button>').join('')+'</div>'+
+   '<div class="card" id="aQuote"></div>'+
+   '<label class="f" id="aDateW">Dzień<input type="date" id="aDate" value="'+date+'"></label>'+
+   '<div class="tiny" id="aSlotsH">Wolne godziny</div><div class="slots" id="aSlots"></div>'+
+   '<div class="grid2"><label class="f">Imię i nazwisko<input id="aName" autocomplete="off"></label><label class="f">Telefon<input id="aTel" inputmode="tel"></label></div>'+
+   '<div class="grid2"><label class="f">Rejestracja<input id="aRej" style="text-transform:uppercase"></label><label class="f">Marka i model<input id="aCar" placeholder="np. Skoda Octavia"></label></div>'+
+   '<label class="f">Uwagi<textarea id="aNotes"></textarea></label><div class="err" id="aErr"></div><button class="btn" id="aSave">Zapisz wizytę</button>');
+  const sh=$('sheet');
+  const read=()=>{q.service=$('aSvc').value;q.vehicle=$('aVeh').value;q.rim=$('aRim').value;q.rimSize=+$('aSize').value;q.wheels=+$('aWh').value||4};
+  const upd=async()=>{
+    read();sel=null;
+    const svc=c.services.find(s=>s.code===q.service);$('aRim').disabled=$('aSize').disabled=svc.pricing!=='rim';
+    try{
+      const day=walk?ymd(new Date()):$('aDate').value;
+      const r=await api('POST','/staff/availability',{date:day,quote:q});
+      $('aQuote').innerHTML=r.quote.lines.map(l=>'<div class="qline"><span>'+esc(l.label)+'</span><b>'+zl(l.amount_gr)+'</b></div>').join('')+'<div class="qline" style="border-top:1px solid var(--ln);padding-top:6px;margin-top:4px"><span>Razem · ok. '+r.quote.minutes+' min</span><b class="num" style="color:var(--or)">'+zl(r.quote.total_gr)+'</b></div>';
+      const times=walk?r.times.slice(0,8):r.times;
+      $('aSlotsH').textContent=walk?'Najbliższe wolne – dziś':'Wolne godziny · '+dLong(day);
+      $('aSlots').innerHTML=times.length?times.map((t,i)=>'<button data-i="'+i+'">'+t.time+'</button>').join(''):'<span class="tiny">Brak wolnych godzin.</span>';
+      $('aSlots').querySelectorAll('button').forEach(x=>x.onclick=()=>{sel={date:day,time:times[+x.dataset.i].time};$('aSlots').querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))});
+    }catch(e){$('aQuote').innerHTML='<span class="err">'+esc(e.message)+'</span>';$('aSlots').innerHTML=''}
+  };
+  ['aSvc','aVeh','aRim','aSize','aWh','aDate'].forEach(id=>$(id).addEventListener('change',upd));
+  sh.querySelectorAll('[data-opt]').forEach(x=>x.onclick=()=>{const arr=q[x.dataset.kind];const i=arr.indexOf(x.dataset.opt);i<0?arr.push(x.dataset.opt):arr.splice(i,1);x.classList.toggle('on');upd()});
+  sh.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{walk=x.dataset.k==='walk';sh.querySelectorAll('[data-k]').forEach(y=>y.classList.toggle('on',y===x));$('aDateW').hidden=walk;upd()});
+  $('aSave').onclick=async()=>{
+    if(!sel){$('aErr').textContent='Wybierz godzinę.';return}
+    const car=$('aCar').value.trim().split(/\s+/);
+    try{
+      const r=await api('POST','/staff/bookings',{date:sel.date,time:sel.time,quote:q,walkIn:walk,customer:{name:$('aName').value,phone:$('aTel').value,plate:$('aRej').value,make:car[0]||'',model:car.slice(1).join(' '),notes:$('aNotes').value}});
+      toast('Dodano wizytę '+r.number+' na '+r.time);closeModal();
+      if(S.view==='cal'){S.date=sel.date;if(S.cv==='month')S.cv='day';vCal()}else render();
+    }catch(e){$('aErr').textContent=e.message}
+  };
+  upd();
+}
+
+/* ---------- blokady ---------- */
+function blockModal(date){
+  openModal(head('BLOKADA TERMINU','Dzień wolny, urlop lub przerwa')+
+   '<label class="f">Dzień<input type="date" id="bDate" value="'+date+'"></label>'+
+   '<label class="f">Dotyczy<select id="bSt"><option value="">Cały warsztat</option>'+S.cal.stations.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></label>'+
+   '<div class="chips"><button class="chip on" data-all="1">Cały dzień</button><button class="chip" data-all="0">Wybrane godziny</button></div>'+
+   '<div class="grid2" id="bHours" hidden><label class="f">Od<input type="time" id="bFrom" step="900" value="12:00"></label><label class="f">Do<input type="time" id="bTo" step="900" value="14:00"></label></div>'+
+   '<label class="f">Powód<input id="bWhy" placeholder="np. urlop, święto, szkolenie"></label><div class="err" id="bErr"></div><button class="btn" id="bSave">Zablokuj</button>');
+  let all=true;
+  $('sheet').querySelectorAll('[data-all]').forEach(x=>x.onclick=()=>{all=x.dataset.all==='1';$('sheet').querySelectorAll('[data-all]').forEach(y=>y.classList.toggle('on',y===x));$('bHours').hidden=all});
+  $('bSave').onclick=async()=>{try{await api('POST','/staff/closures',{date:$('bDate').value,stationId:$('bSt').value||null,from:all?undefined:$('bFrom').value.replace(/^0/,''),to:all?undefined:$('bTo').value.replace(/^0/,''),reason:$('bWhy').value});toast('Termin zablokowany');closeModal();refresh()}catch(e){$('bErr').textContent=e.message}};
+}
+function closureModal(id){
+  const c=S.cal.closures.find(x=>x.id===id);if(!c)return;
+  const st=S.cal.stations.find(s=>s.id===c.station_id);
+  openModal(head('BLOKADA',esc(c.reason||'Blokada terminu'))+'<div>'+esc(dLong(c.date))+', '+(c.start_min===0&&c.end_min>=1440?'cały dzień':toT(c.start_min)+'–'+toT(c.end_min))+' · '+esc(st?.name||'cały warsztat')+'</div>'+(canEdit()?'<button class="btn2" id="cDel">Usuń blokadę</button>':''));
+  $('cDel')&&($('cDel').onclick=async()=>{try{await api('DELETE','/staff/closures/'+id);toast('Blokada usunięta');closeModal();refresh()}catch(e){toast(e.message,true)}});
+}
+
+/* ---------- ZGŁOSZENIA ---------- */
+async function vReq(){
+  const m=$('main');m.innerHTML='<div class="ph"><div><div class="lbl">ZGŁOSZENIA</div><h1>Do potwierdzenia</h1></div></div><div class="tiny">Wczytuję…</div>';
+  const r=await api('GET','/staff/requests');S.reqCount=r.requests.length;renderNav();
+  m.innerHTML='<div class="ph"><div><div class="lbl">ZGŁOSZENIA</div><h1>Do potwierdzenia · '+r.requests.length+'</h1></div></div><div class="list">'+(r.requests.length?r.requests.map(b=>
+   '<div class="li"><div><div class="row"><span class="badge" style="background:'+ST[b.status][1]+'">'+ST[b.status][0]+'</span><b>'+esc(b.plate)+'</b><span class="tiny">'+esc(b.number)+'</span></div><div style="margin-top:4px">'+esc(dLong(b.date))+', <b>'+esc(b.time)+'</b> · '+esc(b.service)+'</div><div class="tiny">'+esc(b.customer)+' · '+esc(b.phone)+' · '+zl(b.total_gr)+' · '+esc(b.source)+'</div></div>'+
+   (canEdit()?'<div class="row"><button class="btn2" data-s="confirmed" data-id="'+b.id+'">Potwierdź</button>'+(b.status==='new'?'<button class="btn2" data-s="pending" data-id="'+b.id+'">Oczekuje</button>':'')+'<button class="btn2" data-s="cancelled" data-id="'+b.id+'">Odwołaj</button><button class="btn2" data-go="'+b.date+'">W kalendarzu</button></div>':'')+'</div>').join(''):'<div class="tiny">Wszystko obsłużone.</div>')+'</div>';
+  m.querySelectorAll('[data-s]').forEach(x=>x.onclick=async()=>{
+    if(x.dataset.s==='cancelled'&&!x.dataset.sure){x.dataset.sure=1;x.textContent='Na pewno?';return}
+    try{const r2=await api('POST','/staff/bookings/'+x.dataset.id+'/status',{status:x.dataset.s});toast('Zapisano');vReq();if(r2.waitlist?.length){const b=r.requests.find(k=>k.id===x.dataset.id);waitlistOffer(r2.waitlist,b.date,b.time)}}catch(e){toast(e.message,true)}
+  });
+  m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{S.view='cal';S.cv='day';S.date=x.dataset.go;render()});
+}
+
+/* ---------- LISTA REZERWOWA ---------- */
+async function vWait(){
+  const m=$('main');
+  const r=await api('GET','/staff/waitlist');
+  const t=ymd(new Date());
+  m.innerHTML='<div class="ph"><div><div class="lbl">LISTA REZERWOWA</div><h1>Czekają na termin · '+r.waitlist.length+'</h1></div></div>'+
+  '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Dodaj osobę</b><div class="grid2"><label class="f">Imię i nazwisko<input id="wName"></label><label class="f">Telefon<input id="wTel" inputmode="tel"></label></div><div class="grid2"><label class="f">Od dnia<input type="date" id="wFrom" value="'+t+'"></label><label class="f">Do dnia<input type="date" id="wTo" value="'+addD(t,14)+'"></label></div><label class="f">Usługa / uwagi<input id="wNotes" placeholder="np. wymiana opon, SUV 18″"></label><div class="err" id="wErr"></div><button class="btn" id="wAdd">Dodaj do listy</button></div>'+
+  '<div class="list">'+r.waitlist.map(w=>'<div class="li"><div><b>'+esc(w.name)+'</b> <span class="badge" style="background:'+(w.status==='notified'?'#5B9BFF':'#F5B301')+'">'+(w.status==='notified'?'Powiadomiony':'Czeka')+'</span><div class="tiny">'+esc(w.phone)+' · '+esc(w.date_from)+' – '+esc(w.date_to)+(w.notes?' · '+esc(w.notes):'')+'</div></div><div class="row"><button class="btn2" data-ws="booked" data-id="'+w.id+'">Umówiony</button><button class="btn2" data-ws="removed" data-id="'+w.id+'">Usuń</button></div></div>').join('')+'</div>';
+  $('wAdd').onclick=async()=>{try{await api('POST','/staff/waitlist',{name:$('wName').value,phone:$('wTel').value,dateFrom:$('wFrom').value,dateTo:$('wTo').value,notes:$('wNotes').value});toast('Dodano do listy');vWait()}catch(e){$('wErr').textContent=e.message}};
+  m.querySelectorAll('[data-ws]').forEach(x=>x.onclick=async()=>{try{await api('POST','/staff/waitlist/'+x.dataset.id+'/status',{status:x.dataset.ws});vWait()}catch(e){toast(e.message,true)}});
+}
+
+
+/* ---------- PRZECHOWALNIA ---------- */
+const SEA={summer:['Letnie','#F5B301'],winter:['Zimowe','#5B9BFF'],allseason:['Całoroczne','#4ADE80']};
+const RIM={none:'same opony',steel:'felgi stalowe',alloy:'felgi aluminiowe'};
+const CON={good:['Dobry','#4ADE80'],worn:['Do obserwacji','#F5B301'],replace:['Do wymiany','#F87171']};
+const EV={in:'Przyjęto',move:'Przeniesiono',prepare:'Wyjęto przed wizytą',unprepare:'Odłożono na miejsce',out:'Wydano klientowi',edit:'Zmieniono opis',paid:'Opłata',remind:'Przypomnienie'};
+const canStore=()=>['owner','manager','reception','storekeeper'].includes(S.me?.role);
+const canSetup=()=>['owner','manager'].includes(S.me?.role);
+const qrUrl=t=>location.origin+'/panel.html#s='+encodeURIComponent(t);
+const seaBadge=s=>'<span class="badge" style="background:'+SEA[s][1]+'">'+SEA[s][0]+'</span>';
+const dd=s=>s?parse(String(s).slice(0,10)).toLocaleDateString('pl-PL'):'';
+S.st={tab:'prep',q:'',status:'active',season:''};
+
+async function vStore(){
+  const m=$('main');
+  m.innerHTML='<div class="ph"><div><div class="lbl">PRZECHOWALNIA OPON</div><h1>Magazyn</h1></div><div class="tiny">Wczytuję…</div></div>';
+  const o=await api('GET','/staff/storage');
+  const tabs=[['prep','Do przygotowania',o.toPrepare.length],['sets','Komplety',o.stored],['map','Mapa magazynu'],['exp','Kończy się opłata',o.expiring.length]];
+  m.innerHTML='<div class="ph"><div><div class="lbl">PRZECHOWALNIA OPON</div><h1>Magazyn</h1></div><div class="row">'+
+   ('BarcodeDetector' in window?'<button class="btn2" id="sScan">Skanuj QR</button>':'')+
+   '<button class="btn2" id="sLabels">Etykiety QR</button>'+(canStore()?'<button class="btn" id="sAdd">+ Przyjmij komplet</button>':'')+'</div></div>'+
+   '<div class="tiles"><div class="tile or"><span>Komplety w magazynie</span><b>'+o.stored+'</b></div><div class="tile"><span class="tiny">Wolne miejsca</span><b>'+o.places.free+' / '+o.places.total+'</b></div><div class="tile"><span class="tiny">Wyjęte przed wizytą</span><b>'+o.prepared+'</b></div><div class="tile"><span class="tiny">Nieopłacone</span><b>'+o.unpaid+'</b></div>'+
+   o.bySeason.map(x=>'<div class="tile"><span class="tiny">'+SEA[x.season][0]+'</span><b>'+x.n+'</b></div>').join('')+'</div>'+
+   '<div class="row" style="gap:4px">'+tabs.map(t=>'<button class="btn2 '+(S.st.tab===t[0]?'on':'')+'" data-tab="'+t[0]+'">'+t[1]+(t[2]!=null?' · '+t[2]:'')+'</button>').join('')+'</div><div id="sBody"></div>';
+  m.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{S.st.tab=x.dataset.tab;vStore()});
+  $('sAdd')&&($('sAdd').onclick=()=>intakeModal({}));
+  $('sLabels').onclick=()=>printLabels([]);
+  $('sScan')&&($('sScan').onclick=scanModal);
+  const body=$('sBody');
+  if(S.st.tab==='prep')return prepList(body,o);
+  if(S.st.tab==='exp')return body.innerHTML='<div class="tiny" style="margin-bottom:8px">Okres przechowania kończy się w ciągu 30 dni albo już minął. Przypomnienie w wersji testowej jest tylko zapisywane, SMS nie wychodzi.</div>'+setList(o.expiring,true),bindSetList(body);
+  if(S.st.tab==='map')return mapView(body);
+  setsTab(body);
+}
+function prepList(body,o){
+  body.innerHTML='<div class="tiny" style="margin-bottom:8px">Wizyty „odbiór z przechowalni” na najbliższe 7 dni. Wyjmij komplet z regału przed przyjazdem klienta.</div><div class="list">'+(o.toPrepare.length?o.toPrepare.map(x=>
+   '<div class="li"><div><div class="row"><b>'+esc(dLong(x.booking.date))+', '+esc(x.booking.time)+'</b><span class="tiny">'+esc(x.booking.number)+'</span></div><div class="tiny">'+esc(x.booking.customer)+' · '+esc(x.booking.plate)+'</div></div><div class="row">'+
+   (x.sets.length?x.sets.map(s=>'<button class="btn2" data-set="'+s.id+'">'+(s.status==='prepared'?'✓ ':'')+esc(s.location||'?')+' · '+esc(s.number)+' · '+SEA[s.season][0].toLowerCase()+'</button>').join(''):'<span class="badge" style="background:#F87171">Brak kompletu w magazynie</span>')+'</div></div>').join(''):'<div class="tiny">Brak wizyt z odbiorem opon w najbliższych dniach.</div>')+'</div>';
+  body.querySelectorAll('[data-set]').forEach(x=>x.onclick=()=>setModal(x.dataset.set));
+}
+function setList(rows,exp){
+  if(!rows.length)return '<div class="tiny">Nic nie znaleziono.</div>';
+  return '<div class="list">'+rows.map(s=>'<button class="li" style="text-align:left;width:100%" data-set="'+s.id+'"><div style="display:flex;gap:12px;align-items:center"><span class="num" style="font-size:18px;min-width:64px;color:var(--or)">'+esc(s.location||'—')+'</span><div><div class="row" style="gap:6px"><b>'+esc(s.plate||'bez auta')+'</b>'+seaBadge(s.season)+(s.status==='prepared'?'<span class="badge" style="background:#A78BFA">Wyjęty</span>':'')+(s.status==='released'?'<span class="badge" style="background:#9CA3AF">Wydany</span>':'')+(!s.paid&&s.status!=='released'?'<span class="badge" style="background:#FB7185">Nieopłacone</span>':'')+'</div><div class="tiny">'+esc(s.number)+' · '+esc(s.customer)+' · '+esc(s.size)+' · '+s.qty+' szt. · '+esc(RIM[s.rims])+'</div></div></div><div class="tiny" style="text-align:right">'+(exp?'opłacone do <b style="color:'+(s.paid_until<ymd(new Date())?'#FF6B4A':'var(--ink)')+'">'+dd(s.paid_until)+'</b>':s.status==='released'?'wydano '+dd(s.released_at):'od '+dd(s.stored_at))+'</div></button>').join('')+'</div>';
+}
+function bindSetList(body){body.querySelectorAll('[data-set]').forEach(x=>x.onclick=()=>setModal(x.dataset.set))}
+async function setsTab(body){
+  body.innerHTML='<div class="row"><input id="sQ" placeholder="Szukaj: rejestracja, nazwisko, telefon, numer, miejsce (A-1-2), rozmiar" value="'+esc(S.st.q)+'" style="flex:1 1 280px"><select id="sStatus" style="width:auto"><option value="active">W magazynie</option><option value="prepared">Wyjęte przed wizytą</option><option value="released">Wydane (historia)</option></select><select id="sSeason" style="width:auto"><option value="">Każdy sezon</option>'+Object.entries(SEA).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')+'</select></div><div id="sList" class="tiny">Wczytuję…</div>';
+  $('sStatus').value=S.st.status;$('sSeason').value=S.st.season;
+  let t;const load=async()=>{const r=await api('GET','/staff/storage/sets?q='+encodeURIComponent(S.st.q)+'&status='+S.st.status+'&season='+S.st.season);$('sList').className='';$('sList').innerHTML=setList(r.sets);bindSetList($('sList'))};
+  $('sQ').oninput=e=>{S.st.q=e.target.value;clearTimeout(t);t=setTimeout(load,250)};
+  $('sStatus').onchange=e=>{S.st.status=e.target.value;load()};
+  $('sSeason').onchange=e=>{S.st.season=e.target.value;load()};
+  load();
+}
+async function mapView(body,pick){
+  const mp=await api('GET','/staff/storage/map');
+  body.innerHTML='<div class="row tiny" style="margin-bottom:8px">'+Object.values(SEA).map(v=>'<span class="row" style="gap:5px"><i style="width:12px;height:12px;border-radius:3px;background:'+v[1]+'"></i>'+v[0]+'</span>').join('')+'<span class="row" style="gap:5px"><i style="width:12px;height:12px;border-radius:3px;border:1px dashed var(--mut)"></i>Wolne</span><span>· zajęte '+mp.used+' z '+mp.total+'</span></div>'+
+   (mp.racks.length?'':'<div class="card tiny">Magazyn nie ma jeszcze regałów.</div>')+
+   mp.racks.map(r=>'<div class="card" style="margin-bottom:10px;overflow-x:auto"><h2 style="margin-bottom:8px">Regał '+esc(r.rack)+'</h2><div class="rack" style="grid-template-columns:42px repeat('+r.positions+',minmax(54px,1fr))">'+
+    Array.from({length:r.shelves},(_,i)=>r.shelves-i).map(sh=>'<div class="tiny" style="align-self:center">Półka '+sh+'</div>'+Array.from({length:r.positions},(_,p)=>{const c=r.places.find(x=>x.shelf===sh&&x.pos===p+1);if(!c)return '<div></div>';
+     return c.set_id?'<button class="cell" data-set="'+c.set_id+'" title="'+esc(c.code+' · '+c.number+' · '+(c.plate||''))+'" style="background:'+SEA[c.season][1]+(c.status==='prepared'?';opacity:.45':'')+'"><b>'+esc(c.code)+'</b><span>'+esc(c.plate||c.number)+'</span></button>':'<button class="cell free" data-free="'+esc(c.code)+'"><b>'+esc(c.code)+'</b><span>wolne</span></button>'}).join('')).join('')+'</div></div>').join('')+
+   (canSetup()&&!pick?'<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Dodaj regał</b><div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">Oznaczenie<input id="rName" maxlength="3" placeholder="np. D"></label><label class="f">Półek<input id="rSh" type="number" min="1" max="10" value="4"></label><label class="f">Miejsc na półce<input id="rPos" type="number" min="1" max="30" value="6"></label></div><div class="err" id="rErr"></div><button class="btn2" id="rAdd">Dodaj regał</button></div>':'');
+  body.querySelectorAll('[data-set]').forEach(x=>x.onclick=()=>pick?toast('To miejsce jest zajęte',true):setModal(x.dataset.set));
+  body.querySelectorAll('[data-free]').forEach(x=>x.onclick=()=>pick?pick(x.dataset.free):canStore()&&intakeModal({location:x.dataset.free}));
+  $('rAdd')&&($('rAdd').onclick=async()=>{try{const r=await api('POST','/staff/storage/locations',{rack:$('rName').value,shelves:+$('rSh').value,positions:+$('rPos').value});toast('Dodano regał '+r.rack+': '+r.added+' miejsc');vStore()}catch(e){$('rErr').textContent=e.message}});
+}
+
+async function setModal(idOrToken){
+  let s;try{s=await api('GET','/staff/storage/sets/'+encodeURIComponent(idOrToken))}catch(e){return toast(e.message,true)}
+  const act=s.status!=='released', w=canStore()&&act;
+  openModal(head('KOMPLET '+esc(s.number),esc(s.plate||'bez auta')+' · '+esc(s.customer))+
+   '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><div class="qrbox">'+QR.svg(qrUrl(s.qr_token),132)+'</div><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px">'+
+   '<div class="row">'+seaBadge(s.season)+'<span class="badge" style="background:'+CON[s.condition][1]+'">Stan: '+CON[s.condition][0]+'</span>'+(s.status==='prepared'?'<span class="badge" style="background:#A78BFA">Wyjęty przed wizytą</span>':'')+(s.status==='released'?'<span class="badge" style="background:#9CA3AF">Wydany '+dd(s.released_at)+'</span>':'')+'</div>'+
+   '<div class="row" style="align-items:baseline"><span class="tiny">Miejsce</span><span class="num" style="font-size:28px;color:var(--or)">'+esc(s.location||'—')+'</span></div>'+
+   '<div>'+s.qty+' × '+esc(s.size)+' · '+esc([s.brand,s.model].filter(Boolean).join(' ')||'marka nieznana')+'</div>'+
+   '<div class="tiny">'+esc(RIM[s.rims])+(s.dot?' · DOT '+esc(s.dot):'')+(s.tread_mm!=null?' · bieżnik '+String(s.tread_mm).replace('.',',')+' mm':'')+'</div>'+
+   '<div class="tiny">Tel. <a href="tel:'+esc(s.phone)+'" style="color:var(--or)">'+esc(s.phone)+'</a>'+(s.make?' · '+esc(s.make+' '+(s.car_model||'')):'')+'</div></div></div>'+
+   '<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="qline"><span>Przyjęto</span><b>'+dd(s.stored_at)+'</b></div><div class="qline"><span>Opłata za sezon</span><b>'+zl(s.fee_gr)+' · '+(s.paid?'opłacone':'<span style="color:#FF6B4A">nieopłacone</span>')+'</b></div><div class="qline"><span>Opłacone do</span><b style="color:'+(s.paid_until<ymd(new Date())?'#FF6B4A':'inherit')+'">'+dd(s.paid_until)+'</b></div>'+
+   (s.nextVisit?'<div class="qline"><span>Najbliższa wizyta</span><b>'+esc(dLong(s.nextVisit.date))+', '+toT(s.nextVisit.start_min)+'</b></div>':'')+'</div>'+
+   (s.notes?'<div class="tiny">Uwagi: '+esc(s.notes)+'</div>':'')+
+   (w?'<div class="row"><button class="btn2" id="xMove">Przenieś</button><button class="btn2" id="xPrep">'+(s.status==='prepared'?'Odłóż na miejsce':'Wyjmij przed wizytą')+'</button><button class="btn2" id="xPaid">Opłacone +6 mies.</button><button class="btn2" id="xRem">Przypomnij (SMS demo)</button><button class="btn2" id="xEdit">Stan i uwagi</button></div>':'')+
+   '<div class="row"><button class="btn2" id="xLabel">Drukuj etykietę</button>'+(w?'<button class="btn" id="xOut" style="margin-left:auto">Wydaj klientowi</button>':'')+'</div><div id="xMore"></div>'+
+   (s.others.length?'<div><div class="tiny" style="margin-bottom:6px">Inne komplety klienta</div><div class="chips">'+s.others.map(o=>'<button class="chip" data-set="'+o.id+'">'+esc(o.number)+' · '+SEA[o.season][0].toLowerCase()+' · '+(o.status==='released'?'wydany':esc(o.location||''))+'</button>').join('')+'</div></div>':'')+
+   '<details><summary class="tiny">Historia ('+s.events.length+')</summary><div class="list" style="margin-top:8px">'+s.events.map(e=>'<div class="tiny"><b style="color:var(--ink)">'+EV[e.kind]+'</b> · '+new Date(e.at).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})+(e.from_code||e.to_code?' · '+esc([e.from_code,e.to_code].filter(Boolean).join(' → ')):'')+(e.user?' · '+esc(e.user):'')+(e.note?' · '+esc(e.note):'')+'</div>').join('')+'</div></details>');
+  const reload=async(msg)=>{toast(msg);await setModal(s.id);if(S.view==='store'&&!$('sBody')?.querySelector('#sList'))vStore()};
+  const post=(a,b)=>api('POST','/staff/storage/sets/'+s.id+'/'+a,b||{});
+  $('sheet').querySelectorAll('[data-set]').forEach(x=>x.onclick=()=>setModal(x.dataset.set));
+  $('xLabel').onclick=()=>printLabels([s.id]);
+  if(!w)return;
+  $('xPrep').onclick=async()=>{try{await post('prepare',{prepared:s.status!=='prepared'});reload(s.status==='prepared'?'Odłożono na '+s.location:'Komplet wyjęty – czeka na wizytę')}catch(e){toast(e.message,true)}};
+  $('xPaid').onclick=async()=>{try{const r=await post('paid',{months:6});reload('Opłacone do '+dd(r.paid_until))}catch(e){toast(e.message,true)}};
+  $('xRem').onclick=async()=>{try{const r=await post('remind');toast('Zapisano przypomnienie (demo, bez wysyłki)');$('xMore').innerHTML='<div class="card tiny">„'+esc(r.body)+'”</div>'}catch(e){toast(e.message,true)}};
+  $('xOut').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wydać? Kliknij ponownie';return}try{await post('release',{note:''});toast('Wydano – miejsce '+s.location+' jest wolne');closeModal();if(S.view==='store')vStore()}catch(err){toast(err.message,true)}};
+  $('xEdit').onclick=()=>{$('xMore').innerHTML='<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="grid2"><label class="f">Stan<select id="eCon">'+Object.entries(CON).map(([k,v])=>'<option value="'+k+'"'+(k===s.condition?' selected':'')+'>'+v[0]+'</option>').join('')+'</select></label><label class="f">Bieżnik (mm)<input id="eTread" inputmode="decimal" value="'+(s.tread_mm??'')+'"></label></div><label class="f">Uwagi<textarea id="eNotes">'+esc(s.notes)+'</textarea></label><button class="btn2" id="eSave">Zapisz</button></div>';
+    $('eSave').onclick=async()=>{try{await post('update',{condition:$('eCon').value,tread:$('eTread').value,notes:$('eNotes').value});reload('Zapisano')}catch(e){toast(e.message,true)}}};
+  $('xMove').onclick=()=>{$('xMore').innerHTML='<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>Nowe miejsce</b><div class="row"><input id="mvTo" placeholder="np. B-2-4" style="flex:1;text-transform:uppercase"><button class="btn2" id="mvGo">Przenieś</button></div><div class="tiny">albo wybierz wolne miejsce na mapie:</div><div id="mvMap"></div></div>';
+    const go=async to=>{try{await post('move',{to});reload('Przeniesiono na '+to.toUpperCase())}catch(e){toast(e.message,true)}};
+    $('mvGo').onclick=()=>go($('mvTo').value);mapView($('mvMap'),go)};
+}
+
+async function intakeModal(pre){
+  const t=ymd(new Date());
+  let cust=null;
+  openModal(head('PRZYJĘCIE DO PRZECHOWALNI','Nowy komplet opon')+
+   '<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>Klient</b><input id="iFind" placeholder="Szukaj klienta: nazwisko lub telefon" value="'+esc(pre.q||'')+'"><div id="iHits" class="chips"></div><div id="iNew" class="grid2"><label class="f">Imię i nazwisko<input id="iName" value="'+esc(pre.name||'')+'"></label><label class="f">Telefon<input id="iTel" inputmode="tel" value="'+esc(pre.phone||'')+'"></label></div><label class="f">Rejestracja auta (opcjonalnie)<input id="iPlate" style="text-transform:uppercase" value="'+esc(pre.plate||'')+'"></label></div>'+
+   '<div><div class="tiny" style="margin-bottom:6px">Sezon</div><div class="chips" id="iSea">'+Object.entries(SEA).map(([k,v],i)=>'<button class="chip'+(i===0?' on':'')+'" data-v="'+k+'"><i style="background:'+v[1]+'"></i>'+v[0]+'</button>').join('')+'</div></div>'+
+   '<div class="grid2"><label class="f">Rozmiar<input id="iSize" placeholder="205/55 R16"></label><label class="f">Ilość<select id="iQty">'+[4,2,1,3,5,6].map(n=>'<option>'+n+'</option>').join('')+'</select></label><label class="f">Marka<input id="iBrand" placeholder="np. Michelin"></label><label class="f">Model<input id="iModel"></label><label class="f">DOT (tydzień i rok)<input id="iDot" inputmode="numeric" placeholder="2423"></label><label class="f">Bieżnik (mm)<input id="iTread" inputmode="decimal" placeholder="6,5"></label></div>'+
+   '<div class="grid2"><label class="f">Felgi<select id="iRims">'+Object.entries(RIM).map(([k,v])=>'<option value="'+k+'">'+v.replace(/^./,c=>c.toUpperCase())+'</option>').join('')+'</select></label><label class="f">Stan<select id="iCon">'+Object.entries(CON).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')+'</select></label></div>'+
+   '<div class="grid2"><label class="f">Miejsce w magazynie<input id="iLoc" placeholder="puste = pierwsze wolne" style="text-transform:uppercase" value="'+esc(pre.location||'')+'"></label><label class="f">Okres (mies.)<select id="iMon"><option>6</option><option>12</option><option>3</option><option>1</option></select></label><label class="f">Opłata (zł)<input id="iFee" inputmode="decimal" placeholder="z cennika"></label><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" id="iPaid" style="width:22px;min-height:22px"> Opłacone teraz</label></div>'+
+   '<label class="f">Uwagi<textarea id="iNotes" placeholder="np. jedna opona z łatką, śruby w worku"></textarea></label><div class="err" id="iErr"></div><button class="btn" id="iGo">Przyjmij i pokaż etykietę</button>');
+  $('iSea').querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{$('iSea').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));x.classList.add('on')});
+  let tm;const find=async()=>{const q=$('iFind').value.trim();if(q.length<2){$('iHits').innerHTML='';return}
+    const r=await api('GET','/staff/storage/customers?q='+encodeURIComponent(q));
+    $('iHits').innerHTML=r.customers.map(c=>'<button class="chip" data-c="'+c.id+'">'+esc(c.name)+' · '+esc(c.phone)+(c.plates?' · '+esc(c.plates):'')+'</button>').join('')||'<span class="tiny">Brak – wpisz nowego klienta poniżej</span>';
+    $('iHits').querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{cust=r.customers.find(c=>c.id===x.dataset.c);$('iHits').innerHTML='<span class="chip on">✓ '+esc(cust.name)+' · '+esc(cust.phone)+'</span><button class="chip" id="iUn">zmień</button>';$('iNew').hidden=true;if(cust.plates&&!$('iPlate').value)$('iPlate').value=cust.plates.split(',')[0];$('iUn').onclick=()=>{cust=null;$('iNew').hidden=false;find()}})};
+  $('iFind').oninput=()=>{clearTimeout(tm);tm=setTimeout(find,250)};if(pre.q)find();
+  $('iGo').onclick=async()=>{
+    const fee=$('iFee').value.trim();
+    const body={season:$('iSea').querySelector('.on').dataset.v,size:$('iSize').value,qty:+$('iQty').value,brand:$('iBrand').value,tireModel:$('iModel').value,dot:$('iDot').value,tread:$('iTread').value,rims:$('iRims').value,condition:$('iCon').value,location:$('iLoc').value||undefined,months:+$('iMon').value,paid:$('iPaid').checked,notes:$('iNotes').value,plate:$('iPlate').value,feeGr:fee?Math.round(parseFloat(fee.replace(',','.'))*100):undefined};
+    if(cust)body.customerId=cust.id;else{body.name=$('iName').value;body.phone=$('iTel').value}
+    try{const s=await api('POST','/staff/storage/sets',body);toast('Przyjęto '+s.number+' na miejsce '+s.location);if(S.view==='store')vStore();setModal(s.id)}catch(e){$('iErr').textContent=e.message}
+  };
+}
+
+async function printLabels(ids){
+  const w=window.open('','_blank');
+  if(!w)return toast('Przeglądarka zablokowała nowe okno',true);
+  w.document.write('<p style="font:16px sans-serif">Przygotowuję etykiety…</p>');
+  const r=await api('GET','/staff/storage/labels'+(ids.length?'?ids='+ids.join(','):''));
+  const L=r.labels.map(l=>'<div class="lab">'+QR.svg(qrUrl(l.qr_token),118)+'<div><div class="loc">'+esc(l.location||'—')+'</div><div class="pl">'+esc(l.plate||'')+'</div><div>'+esc(l.number)+'</div><div>'+l.qty+' × '+esc(l.size)+'</div><div>'+SEA[l.season][0]+' · '+esc(RIM[l.rims])+'</div><div>'+esc(l.surname)+'</div></div></div>').join('');
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Etykiety – '+esc(S.ws.name)+'</title><style>body{margin:10mm;font:11pt/1.25 Arial,sans-serif;color:#000}.bar{margin-bottom:6mm;display:flex;gap:10px;align-items:center}.grid{display:grid;grid-template-columns:repeat(2,90mm);gap:4mm}.lab{border:1px dashed #999;padding:3mm;display:flex;gap:3mm;align-items:center;height:38mm;break-inside:avoid}.loc{font-size:20pt;font-weight:800}.pl{font-size:13pt;font-weight:700}@media print{.bar{display:none}body{margin:6mm}}</style></head><body><div class="bar"><button onclick="print()" style="font-size:16px;padding:8px 16px">Drukuj</button><span>'+r.labels.length+' etykiet · '+esc(S.ws.name)+' · na etykiecie nie ma telefonu klienta</span></div><div class="grid">'+(L||'<p>Brak kompletów w magazynie.</p>')+'</div></body></html>');
+  w.document.close();
+}
+
+async function scanModal(){
+  openModal(head('SKANER','Zeskanuj kod QR kompletu')+'<video id="scV" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><div class="tiny" id="scMsg">Skieruj aparat na etykietę.</div>');
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('scMsg').textContent='Brak dostępu do aparatu. Możesz też zeskanować kod zwykłym aparatem telefonu – otworzy kartę kompletu.';return}
+  const v=$('scV');v.srcObject=stream;await v.play();
+  const det=new BarcodeDetector({formats:['qr_code']});
+  const stop=()=>stream.getTracks().forEach(t=>t.stop());
+  const loop=async()=>{
+    if(!$('modal').classList.contains('on')||!$('scV'))return stop();
+    try{const c=await det.detect(v);const raw=c[0]?.rawValue;const m=raw&&/#s=([\w-]+)/.exec(raw);if(m){stop();return setModal(decodeURIComponent(m[1]))}}catch(e){}
+    requestAnimationFrame(loop);
+  };loop();
+}
+function openFromHash(){const m=/^#s=([\w-]+)/.exec(location.hash);if(m&&S.me){S.view='store';render();setModal(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname)}}
+window.addEventListener('hashchange',openFromHash);
+
+start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "apex-opony",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "System rezerwacji i zarządzania warsztatami wulkanizacyjnymi (multi-tenant SaaS)",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "seed": "node --disable-warning=ExperimentalWarning src/main.ts seed",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  }
+}
