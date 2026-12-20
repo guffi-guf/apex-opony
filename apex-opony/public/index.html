@@ -53,6 +53,10 @@ label.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m
 </style>
 <div class="app">
 <style>
+/* Cała aplikacja klienta drukowanymi literami (oprócz pól do wpisywania i linku do wizyty) */
+body,button{text-transform:uppercase}
+input,textarea,#okLink a{text-transform:none}
+#fRej{text-transform:uppercase}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(27,27,27,.78);border:1px solid #333;font-size:13px;font-weight:600;color:var(--mut)}
 .chips button.on{background:#F1F1F1;color:#121212;border-color:transparent}
@@ -99,7 +103,7 @@ label.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m
   <button class="brand" id="brand" aria-label="APEX OPONY – wejdź"><b>APEX</b><span>OPONY</span><em>Dotknij nazwy, aby wejść</em></button>
 </div>
 <section class="scr on" id="s-start">
-  <div class="hero" id="hero" aria-hidden="true"><img src="hero.jpg" alt="" id="heroImg"><canvas id="smoke"></canvas></div>
+  <div class="hero" id="hero" aria-hidden="true"><img src="hero.jpg" alt="" id="heroImg"></div>
   <div class="st-top">
     <div class="lbl" id="greet">DZIEŃ DOBRY</div>
     <h1>Zmień opony<br>bez kolejki</h1>
