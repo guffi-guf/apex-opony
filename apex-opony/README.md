@@ -12,6 +12,7 @@ Wielofirmowy system rezerwacji i zarządzania warsztatem. Etapy 1–4: backend, 
 ```bash
 cp .env.example .env          # ustaw COOKIE_SECURE=0 lokalnie
 npm run seed                  # dane demo: APEX OPONY + OPONEX Rybnik (fikcyjne)
+node src/main.ts seed-storage # dołóż przechowalnię do starszej bazy demo
 npm start                     # http://localhost:3000
 npm test                      # 22 testy: wycena, dostępność, podwójne rezerwacje, kalendarz, izolacja firm, logowanie
 ```
