@@ -247,7 +247,7 @@ function render(){renderNav();({dash:vDash,cal:vCal,req:vReq,wait:vWait,store:vS
 async function vDash(){
   const m=$('main');m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT</div><h1>'+esc(S.ws.name)+'</h1></div></div><div class="tiny">Wczytuję…</div>';
   const d=await api('GET','/staff/dashboard');const t=d.tiles;
-  const tiles=[['Dzisiejsze wizyty',t.todayVisits,1],['Nowe zgłoszenia',t.newRequests],['Oczekują na potwierdzenie',t.pending],['Teraz w warsztacie',t.inProgress],['Do odbioru',t.readyForPickup],['Zakończone dziś',t.doneToday],['Wolne godziny dziś',t.freeStartsToday],['Obłożenie stanowisk dziś',t.occupancyTodayPct+'%'],['Przychód dziś',zl(t.revenueToday_gr)],['Przychód w tym miesiącu',zl(t.revenueMonth_gr)],['Zarezerwowane w miesiącu',zl(t.bookedMonth_gr)],['Klienci',t.customers],['Lista rezerwowa',t.waitlist]];
+  const tiles=[['Dzisiejsze wizyty',t.todayVisits,1],['Nowe zgłoszenia',t.newRequests],['Oczekują na potwierdzenie',t.pending],['Do odbioru',t.readyForPickup],['Zakończone dziś',t.doneToday],['Przychód dziś',zl(t.revenueToday_gr)],['Przychód w tym miesiącu',zl(t.revenueMonth_gr)],['Zarezerwowane w miesiącu',zl(t.bookedMonth_gr)],['Klienci',t.customers]];
   const max=Math.max(1,...d.daily.map(x=>x.revenue_gr));
   const names=Object.fromEntries(S.cfg.services.map(s=>[s.code,s.name]));
   const topMax=Math.max(1,...d.topServices.map(x=>x.n));
