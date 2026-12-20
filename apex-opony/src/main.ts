@@ -1,6 +1,6 @@
 import { openDb } from './db.ts';
 import { createApp } from './server.ts';
-import { seedDemo, seedStorage } from './seed.ts';
+import { seedDemo, seedStorage, seedMarket } from './seed.ts';
 import { randomToken } from './security.ts';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -22,6 +22,10 @@ if (cmd === 'seed') {
   process.exit(0);
 }
 
+if (cmd === 'seed-market') {
+  console.log('Porównywarka demo:', seedMarket(db).join(', ') || 'bez zmian (już była)');
+  process.exit(0);
+}
 if (cmd === 'seed-storage') {
   console.log('Przechowalnia demo:', seedStorage(db).join(', ') || 'bez zmian (już była)');
   process.exit(0);

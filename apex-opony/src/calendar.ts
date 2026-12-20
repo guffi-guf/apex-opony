@@ -197,6 +197,7 @@ export function dashboard(scope: TenantScope, now?: Date) {
       bookedMonth_gr: sum(`substr(date,1,7) = ? AND status NOT IN ('cancelled','no_show')`, month),
       customers: scope.one<any>(`SELECT COUNT(*) n FROM customers WHERE tenant_id = ?`)!.n,
       waitlist: scope.one<any>(`SELECT COUNT(*) n FROM waitlist WHERE tenant_id = ? AND status = 'waiting'`)!.n,
+      fromMarket30: scope.one<any>(`SELECT COUNT(*) n FROM bookings WHERE tenant_id = ? AND source = 'porownywarka' AND created_at >= ?`, addDays(today, -30))!.n,
     },
     daily: Array.from({ length: 30 }, (_, i) => {
       const d = addDays(today, i - 29);

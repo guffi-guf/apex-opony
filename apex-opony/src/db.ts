@@ -279,6 +279,14 @@ const MIGRATIONS: string[] = [
   CREATE INDEX storage_events_s ON storage_events(tenant_id, set_id);
   ALTER TABLE notifications ADD COLUMN set_id TEXT;
   `,
+  `
+  -- Porównywarka: położenie warsztatu i zgoda na pokazywanie w wynikach.
+  ALTER TABLE tenants ADD COLUMN lat REAL;
+  ALTER TABLE tenants ADD COLUMN lng REAL;
+  ALTER TABLE tenants ADD COLUMN listed INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE tenants ADD COLUMN about TEXT NOT NULL DEFAULT '';
+  CREATE INDEX bookings_src ON bookings(tenant_id, source, created_at);
+  `,
 ];
 
 export type DB = DatabaseSync;

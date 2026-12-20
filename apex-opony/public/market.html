@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APEX – porównaj warsztaty i zarezerwuj wymianę opon</title>
+<meta name="description" content="Znajdź najbliższy warsztat, porównaj ceny wymiany opon i zarezerwuj wolny termin.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B0B0B;--ink:#F1F1F1;--mut:#A9A9A9;--card:linear-gradient(180deg,#353535,#242424);--ln:#333;--or:#FF5B1F;--orG:linear-gradient(160deg,#FF8247 0%,#FF5B1F 45%,#E8460C 100%);--sh:inset 0 1px 0 rgba(255,255,255,.09),0 14px 34px rgba(0,0,0,.55)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050505;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:440px;margin:0 auto;min-height:100vh;background:radial-gradient(130% 60% at 50% 0%,#2A2A2A 0%,#151515 55%,#0A0A0A 100%);position:relative;overflow:hidden}
+h1,h2,.num{font-family:Orbitron,Inter,sans-serif}
+h1{margin:0;font-weight:800;font-size:30px;line-height:1.12}
+h2{margin:0;font-weight:800;font-size:20px;line-height:1.2}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #2A2A2A}.stack td{display:flow-root;border:0!important;padding:3px 12px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:#8A8A8A;font-size:12px}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scr{display:none;min-height:100vh;padding:22px 16px 26px;flex-direction:column;gap:14px}
+.scr.on{display:flex}
+.card{background:var(--card);box-shadow:var(--sh);border-radius:20px;padding:16px 18px}
+.btn{min-height:58px;border-radius:18px;background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.35);color:#121212;font-family:Orbitron,sans-serif;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.btn2{min-height:52px;border-radius:16px;background:var(--card);box-shadow:var(--sh);font-weight:600;width:100%}
+.btn:disabled{opacity:.4;box-shadow:none}
+.back{width:44px;height:44px;border-radius:14px;background:rgba(60,60,60,.7);font-size:20px}
+.lbl{font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:.1em;color:var(--or)}
+.mut{color:var(--mut);font-size:14px}
+.tiny{color:var(--mut);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#1B1B1B;border-radius:16px;padding:5px}
+.seg button{min-height:46px;border-radius:12px;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--orG);color:#121212}
+.toggle{width:52px;height:32px;border-radius:16px;background:#3A3A3A;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#9A9A9A;transition:left .2s}
+.toggle[aria-pressed=true]{background:var(--or)}
+.toggle[aria-pressed=true]::after{left:24px;background:#121212}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:rgba(55,55,55,.96);border:1px solid #444;border-radius:20px;padding:14px;display:none;gap:12px;z-index:9;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.toast.on{display:flex}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:#3A3A3A}
+input.f{min-height:50px;border-radius:14px;border:1px solid #3A3A3A;background:#1A1A1A;padding:0 14px;font-size:16px;width:100%}
+label.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.err{color:#FF8A6B;font-size:13px;min-height:18px}
+</style>
+<div class="app">
+<style>
+/* Cała aplikacja klienta drukowanymi literami (oprócz pól do wpisywania i linku do wizyty) */
+body,button{text-transform:uppercase}
+input,textarea,#okLink a{text-transform:none}
+#fRej{text-transform:uppercase}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(27,27,27,.78);border:1px solid #333;font-size:13px;font-weight:600;color:var(--mut)}
+.chips button.on{background:#F1F1F1;color:#121212;border-color:transparent}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mut);line-height:1.45}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:#FF5B1F}
+.toast{top:auto;bottom:16px}
+</style>
+<style>
+#s-start{padding:0;position:relative;height:100vh;min-height:640px;background:#0B0B0B}
+.hero{position:absolute;left:0;right:0;top:30%;height:52%;overflow:hidden}
+.hero img{position:absolute;top:0;height:100%;right:-12%;max-width:none;transform:none;transition:none}
+.hero.go img{transform:translateX(70%) scale(1.08);filter:blur(3px) brightness(1.2);opacity:.15;transition:transform 1s cubic-bezier(.55,0,.85,.35),filter 1s,opacity 1s ease-in}
+.hero canvas{position:absolute;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0B0B0B 0%,rgba(11,11,11,0) 22%,rgba(11,11,11,0) 70%,#0B0B0B 100%)}
+.st-top{position:relative;padding:26px 22px 0;display:flex;flex-direction:column;gap:12px}
+.st-top h1{font-size:34px;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+.st-bot{position:absolute;left:22px;right:22px;bottom:22px;display:flex;flex-direction:column;gap:8px}
+.st-bot .btn{min-height:62px;justify-content:space-between;padding:0 10px 0 24px}
+.arr{width:44px;height:44px;border-radius:50%;background:#121212;color:var(--or);display:flex;align-items:center;justify-content:center;font-size:20px}
+</style>
+<style>
+/* INTRO: film z palącą się gumą, z dymu wyłania się nazwa firmy */
+#intro{position:fixed;inset:0;z-index:100;background:#050505;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .7s ease}
+#intro video,#intro .ipost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#intro::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#intro.out{opacity:0;pointer-events:none}
+.brand{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 30px;border-radius:24px;cursor:pointer;opacity:0;filter:blur(22px);transform:scale(1.18);letter-spacing:.3em;transition:opacity 1.6s ease,filter 1.9s ease,transform 2.2s cubic-bezier(.2,.7,.2,1),letter-spacing 2.2s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.brand b{font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(54px,17vw,128px);line-height:1;color:#fff;text-shadow:0 0 28px rgba(255,255,255,.55),0 0 60px rgba(255,91,31,.55)}
+.brand span{font-family:Orbitron,sans-serif;font-weight:600;font-size:clamp(16px,5vw,30px);letter-spacing:.55em;margin-right:-.55em;color:var(--or);text-shadow:0 0 18px var(--or)}
+.brand b{max-width:92vw;overflow-wrap:anywhere;text-align:center}
+.brand em{font-style:normal;font:500 14px Inter,sans-serif;color:rgba(255,255,255,.85);letter-spacing:.08em;margin-top:18px;opacity:0;transition:opacity .8s ease 1.6s}
+#intro.show .brand{opacity:1;filter:blur(0);transform:scale(1);letter-spacing:0;pointer-events:auto}
+#intro.show .brand em{opacity:1;animation:hintp 2s ease-in-out 2.4s infinite}
+#intro.show .brand b{animation:glow 3s ease-in-out 2s infinite}
+.brand:focus-visible{outline:2px solid #FF5B1F;outline-offset:6px}
+#intro.go .brand{transform:scale(1.6);opacity:0;filter:blur(10px);transition:transform .7s ease-in,opacity .6s ease-in,filter .6s}
+@keyframes glow{50%{text-shadow:0 0 40px rgba(255,255,255,.75),0 0 90px rgba(255,91,31,.8)}}
+@keyframes hintp{50%{opacity:.45}}
+.taphint{position:absolute;bottom:14%;left:0;right:0;text-align:center;z-index:2;font:600 14px Inter,sans-serif;letter-spacing:.12em;color:#fff;opacity:0;transition:opacity .4s;pointer-events:none;text-transform:uppercase}
+#intro.tap .taphint{opacity:1;animation:hintp 2s ease-in-out infinite}
+
+</style>
+<style>
+.whead{display:flex;align-items:center;justify-content:space-between}
+#s-price{background:linear-gradient(180deg,rgba(11,11,11,.45) 0%,rgba(11,11,11,.5) 40%,rgba(11,11,11,.8) 85vh,#0B0B0B 100vh),url(/hero.jpg) 80% 0/auto 100vh no-repeat #0B0B0B}
+#s-price .card{background:linear-gradient(180deg,rgba(53,53,53,.82),rgba(36,36,36,.82));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#s-price .seg{background:rgba(27,27,27,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#s-price .tiny,#s-price .lines div{text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.big{border-radius:20px;padding:16px 18px;min-height:150px;display:flex;flex-direction:column}
+.big.or{background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.3);color:#121212}
+.pm{width:44px;height:44px;border-radius:12px;font-size:22px;font-weight:600}
+.sum{margin-top:auto;background:linear-gradient(180deg,#262626,#171717);border:1px solid #333;border-radius:20px;padding:10px 10px 10px 20px;display:flex;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 -10px 30px rgba(0,0,0,.5)}
+.sum .btn{width:auto;padding:0 20px;min-height:56px;margin-left:auto;font-size:13px}
+.lines div{display:flex;justify-content:space-between;font-size:14px;color:#D6D6D6}
+/* Przechowanie zaznaczone: kafelek robi się pomarańczowy */
+#s-price .big:has(#tPrz[aria-pressed=true]){background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.3);color:#121212;-webkit-backdrop-filter:none;backdrop-filter:none}
+#s-price .big:has(#tPrz[aria-pressed=true]) .tiny{color:rgba(18,18,18,.75);text-shadow:none}
+#s-price .big:has(#tPrz[aria-pressed=true]) .toggle{background:#121212}
+#s-price .big:has(#tPrz[aria-pressed=true]) .toggle::after{background:var(--or)}
+.big{transition:background .25s,color .25s}
+/* Runflat zaznaczony: kafelek też pomarańczowy */
+#s-price .card:has(#tRf[aria-pressed=true]){background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.3);color:#121212;-webkit-backdrop-filter:none;backdrop-filter:none}
+#s-price .card:has(#tRf[aria-pressed=true]) .tiny{color:rgba(18,18,18,.75);text-shadow:none}
+#s-price .card:has(#tRf[aria-pressed=true]) .toggle{background:#121212}
+#s-price .card:has(#tRf[aria-pressed=true]) .toggle::after{background:var(--or)}
+#s-price .card{transition:background .25s,color .25s}
+
+
+</style>
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
+.days button{flex:none;width:62px;min-height:66px;border-radius:16px;background:#1C1C1C;border:1px solid #333;scroll-snap-align:start;font-size:12px;color:var(--mut)}
+.days button b{display:block;font-family:Orbitron,sans-serif;font-size:18px;color:var(--ink)}
+.days button.on{background:var(--orG);border-color:transparent;color:#121212}
+.days button.on b{color:#121212}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slots button{min-height:46px;border-radius:12px;border:1px solid #3A3A3A;font-weight:600;font-family:Orbitron,sans-serif;font-size:13px}
+.slots button:disabled{border-color:transparent;background:#202020;color:#8E939A;text-decoration:line-through;cursor:default}
+.slots button.on{background:var(--orG);color:#121212;border-color:transparent}
+</style>
+<style>
+.map{height:260px;border-radius:18px;background:#3A3A3A;position:relative;overflow:hidden;box-shadow:inset 0 2px 14px rgba(0,0,0,.6)}
+.map .tag{position:absolute;left:0;bottom:0;background:#2B2B2B;border-top-right-radius:18px;padding:14px 18px 4px 4px}
+.kv div{display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:14px}
+.kv span:first-child{color:var(--mut)}
+</style>
+<div id="intro" aria-label="Wejście do aplikacji">
+  <video id="introV" muted playsinline webkit-playsinline autoplay preload="auto" poster="/intro.jpg"><source src="/intro.mp4" type="video/mp4"></video>
+  <button class="brand" id="brand" aria-label="Wejdź"><b id="brandA">APEX</b><span id="brandB">WARSZTATY</span><em>Dotknij nazwy, aby wejść</em></button>
+  <div class="taphint">Dotknij ekranu</div>
+</div>
+<style>
+#s-find,#s-res,#s-ws,#s-ok2{background:radial-gradient(130% 50% at 50% 0%,#2A2A2A 0%,#151515 55%,#0A0A0A 100%)}
+.loc{display:flex;flex-direction:column;gap:10px}
+.rescard{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
+.rescard .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rescard .pr{font-family:Orbitron,sans-serif;font-weight:800;font-size:22px;color:var(--or);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#262626;border:1px solid #333;color:#D6D6D6}
+.pill.best{background:var(--orG);color:#121212;border-color:transparent}
+#map{height:230px;border-radius:18px;overflow:hidden;border:1px solid #333;background:#1A1A1A}
+.leaflet-container{background:#1A1A1A;font:12px Inter,sans-serif;text-transform:none}
+.dot{width:16px;height:16px;border-radius:50%;border:3px solid #121212;box-shadow:0 0 0 2px #fff}
+.wsinfo div{display:flex;justify-content:space-between;gap:10px;font-size:14px;min-height:30px;align-items:center}
+.wsinfo span:first-child{color:var(--mut)}
+</style>
+<section class="scr on" id="s-find">
+  <div><div class="lbl">APEX · PORÓWNYWARKA WARSZTATÓW</div><h1 style="margin-top:6px">Znajdź warsztat<br>i termin</h1><div class="mut" style="margin-top:6px">Porównaj ceny i wolne godziny w okolicy.</div></div>
+  <div class="card loc">
+    <div style="font-weight:600">Gdzie jesteś?</div>
+    <button class="btn2" id="useGps">📍 Użyj mojej lokalizacji</button>
+    <div class="chips" id="cities"></div>
+    <div class="tiny" id="locInfo">Wybierz miasto albo użyj lokalizacji telefonu.</div>
+  </div>
+  <div class="lbl">CO ROBIMY?</div>
+  <div class="seg" id="mSvc"><button data-v="tire_change">Przełożenie opon</button><button data-v="wheel_change">Wymiana kół</button></div>
+  <div class="chips" id="mVeh"></div>
+  <div class="seg" id="mRim"><button data-v="steel">Felgi stalowe</button><button data-v="alloy">Felgi alu</button></div>
+  <div class="card row" style="justify-content:space-between"><div><div style="font-weight:600">Rozmiar felgi</div><div class="tiny">Na boku opony, np. 205/55 R16</div></div><div class="row"><button class="pm" style="background:#2A2A2A" id="mMinus" aria-label="Mniejszy">−</button><b class="num" style="font-size:22px;min-width:56px;text-align:center" id="mSize">R16</b><button class="pm" style="background:#2A2A2A" id="mPlus" aria-label="Większy">+</button></div></div>
+  <div class="card row" style="justify-content:space-between"><div style="font-weight:600">Opony runflat</div><button class="toggle" id="mRf" aria-pressed="false" aria-label="Opony runflat"></button></div>
+  <button class="btn" id="goSearch" disabled style="margin-top:auto">Pokaż warsztaty</button>
+</section>
+<section class="scr" id="s-res">
+  <div class="whead"><button class="back" data-go="find" aria-label="Wstecz">‹</button><span class="tiny" id="resInfo"></span></div>
+  <h1>Warsztaty</h1>
+  <div class="seg" id="mSort" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-v="km">Najbliżej</button><button data-v="price">Najtaniej</button><button data-v="time">Najszybciej</button></div>
+  <div id="map"></div>
+  <div id="resList" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="tiny" style="text-align:center">Kolejność zależy tylko od wybranego sortowania. Ceny z cenników warsztatów, brutto.</div>
+</section>
+<section class="scr" id="s-ws">
+  <div class="whead"><button class="back" data-go="res" aria-label="Wstecz">‹</button><span class="tiny">Rezerwacja</span></div>
+  <div><div class="lbl" id="wsCity"></div><h1 style="margin-top:6px" id="wsName"></h1><div class="mut" id="wsAbout" style="margin-top:6px"></div></div>
+  <div class="card wsinfo" id="wsInfo"></div>
+  <div class="card row" style="justify-content:space-between"><div style="font-size:14px" id="tSum"></div><div class="num" style="color:var(--or);font-weight:800;font-size:20px" id="tCena"></div></div>
+  <div class="days" id="days"></div>
+  <div class="lbl" id="slotHead">WOLNE GODZINY</div>
+  <div class="slots" id="slots"></div>
+  <div class="tiny" id="noSlots" style="display:none">Brak wolnych godzin tego dnia. Wybierz inny dzień.</div>
+  <form id="form" style="display:flex;flex-direction:column;gap:12px;margin-top:6px" novalidate>
+    <label class="fl">Imię i nazwisko<input class="f" id="fImie" autocomplete="name" required></label>
+    <label class="fl">Telefon<input class="f" id="fTel" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    <label class="fl">Numer rejestracyjny<input class="f" id="fRej" required></label>
+    <label class="fl">E-mail (opcjonalnie)<input class="f" id="fMail" type="email" autocomplete="email"></label>
+    <label class="chk"><input type="checkbox" id="fOk"> <span id="fOkTxt">Akceptuję regulamin i zgadzam się na przetwarzanie moich danych przez wybrany warsztat w celu obsługi wizyty.</span></label>
+    <div class="err" id="fErr"></div>
+    <button class="btn" id="book" type="submit" disabled>Wybierz godzinę</button>
+  </form>
+</section>
+<section class="scr" id="s-ok2">
+  <div class="card" style="display:flex;flex-direction:column;gap:6px;margin-top:20px"><div class="lbl">ZAREZERWOWANE</div><div class="num" style="font-weight:800;font-size:40px" id="okTime"></div><div class="tiny" id="okDate"></div></div>
+  <div class="card kv" id="okKv"></div>
+  <div class="card tiny" id="okLink"></div>
+  <a class="btn" id="callBtn" style="text-decoration:none;margin-top:auto">Zadzwoń do warsztatu</a>
+  <button class="tiny" data-go="find" style="min-height:44px">Szukaj ponownie</button>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><div id="toastT" style="font-size:14px"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="/market.js"></script>
+</body>
+</html>

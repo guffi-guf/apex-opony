@@ -6,6 +6,7 @@ import type { Closure, DayHours, Station } from './availability.ts';
 export interface TenantRow {
   id: string; slug: string; name: string; city: string; address: string; phone: string;
   theme_json: string; status: string; plan: string; slot_minutes: number; storage_prep_minutes: number;
+  lat?: number | null; lng?: number | null; listed?: number; about?: string;
 }
 
 /**

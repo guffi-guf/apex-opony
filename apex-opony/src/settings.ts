@@ -29,7 +29,7 @@ export function getSettings(scope: TenantScope) {
   const rimPrices: Record<string, Record<string, Record<number, number>>> = {};
   for (const r of rp) ((rimPrices[r.service_code] ??= {})[r.rim] ??= {})[r.size] = r.price_set_gr;
   return {
-    workshop: { slug: t.slug, name: t.name, city: t.city, address: t.address, phone: t.phone, plan: t.plan, status: t.status, storage_prep_minutes: t.storage_prep_minutes },
+    workshop: { slug: t.slug, name: t.name, city: t.city, address: t.address, phone: t.phone, plan: t.plan, status: t.status, storage_prep_minutes: t.storage_prep_minutes, listed: !!t.listed, lat: t.lat ?? null, lng: t.lng ?? null, about: t.about ?? '' },
     hours: [1, 2, 3, 4, 5, 6, 0].map((dow) => {
       const h = hours.find((x) => x.dow === dow);
       return h ? { dow, closed: false, open: minToTime(h.open_min), close: minToTime(h.close_min), breakFrom: h.break_start == null ? '' : minToTime(h.break_start), breakTo: h.break_end == null ? '' : minToTime(h.break_end) }
@@ -50,11 +50,17 @@ export function saveWorkshop(db: DB, scope: TenantScope, userId: string, w: any)
   if (!/^[+\d][\d ]{6,18}$/.test(phone)) throw bad('Podaj telefon warsztatu, np. 32 000 00 00');
   if (address.length < 5) throw bad('Podaj adres warsztatu');
   const prep = int(w?.storage_prep_minutes ?? scope.t.storage_prep_minutes, 0, 2880, 'Czas na przygotowanie opon z przechowalni (min)');
+  const about = w?.about === undefined ? (scope.t.about ?? '') : clean(w.about, 200);
+  const num = (v: unknown) => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
+  const lat = w?.lat === undefined ? (scope.t.lat ?? null) : num(w.lat), lng = w?.lng === undefined ? (scope.t.lng ?? null) : num(w.lng);
+  if ((lat == null) !== (lng == null) || (lat != null && !(lat >= -90 && lat <= 90 && lng! >= -180 && lng! <= 180))) throw bad('Położenie: podaj obie współrzędne, np. 49.9566 i 18.5845');
+  const listed = w?.listed === undefined ? (scope.t.listed ?? 0) : w.listed ? 1 : 0;
+  if (listed && lat == null) throw bad('Żeby pokazać warsztat w porównywarce, ustaw jego położenie na mapie');
   tx(db, () => {
-    db.prepare(`UPDATE tenants SET name = ?, city = ?, address = ?, phone = ?, storage_prep_minutes = ? WHERE id = ?`).run(name, city, address, phone, prep, scope.id);
-    scope.audit(userId, 'settings.workshop', 'tenant', scope.id, { name, city });
+    db.prepare(`UPDATE tenants SET name = ?, city = ?, address = ?, phone = ?, storage_prep_minutes = ?, about = ?, lat = ?, lng = ?, listed = ? WHERE id = ?`).run(name, city, address, phone, prep, about, lat, lng, listed, scope.id);
+    scope.audit(userId, 'settings.workshop', 'tenant', scope.id, { name, city, listed });
   });
-  Object.assign(scope.t, { name, city, address, phone, storage_prep_minutes: prep });
+  Object.assign(scope.t, { name, city, address, phone, storage_prep_minutes: prep, about, lat, lng, listed });
   return getSettings(scope);
 }
 

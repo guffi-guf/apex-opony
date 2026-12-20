@@ -140,6 +140,7 @@ export function seedDemo(db: DB, opts: { password: string; today?: string }) {
   fillBookings(db, TenantScope.byId(db, apexId)!, r, { customers: 150, vehicles: 180, past: 300, future: 30, today });
   fillBookings(db, TenantScope.byId(db, secondId)!, r, { customers: 40, vehicles: 50, past: 60, future: 10, today });
   seedStorage(db, { today });
+  seedMarket(db, { today });
   return { apexId, secondId, logins: staff.map((s) => s[1]) };
 }
 
@@ -203,6 +204,32 @@ export function seedStorage(db: DB, opts: { today?: string } = {}) {
     const old = scope.all<any>(`SELECT id FROM tire_sets WHERE tenant_id = ? AND status = 'stored' ORDER BY number DESC LIMIT ?`, big ? 6 : 2);
     for (const s of old) releaseSet(db, scope, worker, s.id, 'wydano przy wymianie');
     done.push(t.slug);
+  }
+  return done;
+}
+
+// Demo porównywarki: położenie warsztatów i trzy dodatkowe fikcyjne warsztaty w okolicy.
+const MARKET_DEMO: { slug: string; name: string; city: string; address: string; phone: string; lat: number; lng: number; accent: string; pct: number; stations: number; about: string }[] = [
+  { slug: 'guma-serwis-zory', name: 'GUMA-SERWIS Żory', city: 'Żory', address: 'ul. Wymyślona 3, 44-240 Żory', phone: '32 222 22 22', lat: 50.0449, lng: 18.7003, accent: '#22C55E', pct: 95, stations: 2, about: 'Mały rodzinny warsztat, szybka wymiana i wyważanie.' },
+  { slug: 'opony-express-wodzislaw', name: 'Opony Express Wodzisław', city: 'Wodzisław Śląski', address: 'ul. Przykładowa 8, 44-300 Wodzisław Śląski', phone: '32 333 33 33', lat: 50.0036, lng: 18.4614, accent: '#A855F7', pct: 105, stations: 3, about: 'Duża przechowalnia opon, obsługa SUV i aut dostawczych.' },
+  { slug: 'kolo-plus-pszczyna', name: 'Koło Plus Pszczyna', city: 'Pszczyna', address: 'ul. Fikcyjna 21, 43-200 Pszczyna', phone: '32 444 44 44', lat: 49.9790, lng: 18.9540, accent: '#EAB308', pct: 112, stations: 2, about: 'Opony premium i felgi aluminiowe, mobilna wulkanizacja.' },
+];
+export function seedMarket(db: DB, opts: { today?: string } = {}) {
+  const today = opts.today ?? localNow().date;
+  const done: string[] = [];
+  const setPos = db.prepare(`UPDATE tenants SET lat = ?, lng = ?, listed = 1, about = CASE WHEN about = '' THEN ? ELSE about END WHERE slug = ? AND lat IS NULL`);
+  if (Number(setPos.run(49.9566, 18.5845, 'Wymiana opon bez kolejki, przechowalnia z kodami QR.', 'apex-opony').changes)) done.push('apex-opony');
+  if (Number(setPos.run(50.0971, 18.5418, 'Serwis opon w centrum Rybnika.', 'oponex-rybnik').changes)) done.push('oponex-rybnik');
+  const r = rng(6062026);
+  for (const d of MARKET_DEMO) {
+    if (db.prepare(`SELECT 1 FROM tenants WHERE slug = ?`).get(d.slug)) continue;
+    const id = tx(db, () => insertTenant(db, {
+      slug: d.slug, name: d.name, city: d.city, address: d.address, phone: d.phone, theme: { accent: d.accent, mode: 'dark' }, stations: d.stations, priceFactorPct: d.pct,
+      hours: [[1, 480, 1020, null, null], [2, 480, 1020, null, null], [3, 480, 1020, null, null], [4, 480, 1020, null, null], [5, 480, 1020, null, null], [6, 480, 780, null, null]],
+    }, 'demo', 'BASIC'));
+    db.prepare(`UPDATE tenants SET lat = ?, lng = ?, listed = 1, about = ? WHERE id = ?`).run(d.lat, d.lng, d.about, id);
+    fillBookings(db, TenantScope.byId(db, id)!, r, { customers: 25, vehicles: 30, past: 30, future: 6 + Math.floor(r() * 10), today });
+    done.push(d.slug);
   }
   return done;
 }

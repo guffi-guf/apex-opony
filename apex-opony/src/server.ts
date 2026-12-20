@@ -9,6 +9,7 @@ import { storageOverview, locationMap, labels, addLocations, listSets, getSet, i
 import { login, logout, sessionUser, requirePerm, canSetStatus, changePassword, AuthError, SESSION_HOURS, type SessionUser } from './auth.ts';
 import { getSettings, saveWorkshop, saveHours, addStation, updateStation, savePrices } from './settings.ts';
 import { listTenants, createTenant, updateTenant } from './platform.ts';
+import { marketWorkshops, marketSearch } from './market.ts';
 import { RateLimiter, sha256 } from './security.ts';
 import { minToTime, isDate } from './availability.ts';
 import { calendarRange, moveBooking, assignEmployee, addClosure, removeClosure, staffCreate, nextFreeToday, addWaitlist, listWaitlist, waitlistFor, setWaitlistStatus, notifyWaitlist, dashboard, listRequests } from './calendar.ts';
@@ -102,6 +103,12 @@ export function createApp(opts: AppOptions) {
     if (p[0] !== 'api') return serveStatic(url.pathname, req, res);
 
     if (p[1] === 'health') return send(res, 200, { ok: true });
+
+    // ---------- porównywarka APEX (publiczna) ----------
+    if (p[1] === 'market') {
+      if (p[2] === 'workshops' && m === 'GET') return send(res, 200, { workshops: marketWorkshops(db) });
+      if (p[2] === 'search' && m === 'POST') return send(res, 200, marketSearch(db, await readJson(req), opts.now?.()));
+    }
 
     // ---------- publiczne (klient bez konta) ----------
     if (p[1] === 'public' && p[2]) {
@@ -323,7 +330,7 @@ export function createApp(opts: AppOptions) {
 
   async function serveStatic(pathname: string, req: http.IncomingMessage, res: http.ServerResponse) {
     if (!opts.publicDir) throw new HttpError(404, 'Nie znaleziono', 'NOT_FOUND');
-    const rel = normalize(pathname === '/' ? '/index.html' : pathname).replace(/^(\.\.[/\\])+/, '');
+    const rel = normalize(pathname === '/' ? '/market.html' : pathname).replace(/^(\.\.[/\\])+/, '');
     const file = join(opts.publicDir, rel);
     if (!file.startsWith(opts.publicDir)) throw new HttpError(403, 'Zabronione', 'FORBIDDEN');
     let data: Buffer;
