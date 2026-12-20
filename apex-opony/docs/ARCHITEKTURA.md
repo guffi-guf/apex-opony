@@ -118,3 +118,11 @@ Testy: 22 automatyczne (w tym izolacja firm dla kalendarza, listy rezerwowej i b
 - **Uprawnienia:** podgląd – wszyscy pracownicy (mechanik tylko czyta); przyjęcie, przeniesienie, wydanie – właściciel, kierownik, recepcja, magazynier; dodawanie regałów – właściciel i kierownik.
 - **Dane demo:** `node src/main.ts seed-storage` dokłada magazyn do istniejącej bazy demo (pomija firmy, które już mają regały).
 - **Jeszcze nie ma:** zdjęć opon (potrzebny magazyn plików), płatności online, prawdziwej wysyłki SMS.
+
+## 9. Wiele warsztatów (20.12.2026)
+
+- **Ustawienia warsztatu** (tylko właściciel, zakładka „Ustawienia”): dane firmy, godziny otwarcia z przerwą, stanowiska (dodawanie, zmiana nazwy, wyłączanie – zablokowane, jeśli są zaplanowane wizyty), cennik usług, ceny wg rozmiaru i rodzaju felgi, mnożniki dla rodzajów pojazdów, dopłaty. Zmiany od razu działają w wycenie i wolnych terminach. Każda zmiana w dzienniku zdarzeń.
+- **Strona dla klientów każdego warsztatu:** `/w/<adres-warsztatu>`, np. `/w/oponex-rybnik`. Nazwa w intro i tytule z bazy, kolor akcentu z motywu warsztatu. Strona główna `/` to APEX OPONY.
+- **Panel administratora platformy** (konto `superadmin`): lista warsztatów z liczbami (bez danych osobowych klientów), zakładanie warsztatu ze startowym cennikiem i kontem właściciela (hasło startowe pokazywane raz), zmiana abonamentu i statusu. Zawieszenie wylogowuje pracowników i wyłącza stronę klienta.
+- **Zmiana hasła** dla każdego pracownika; wylogowuje inne urządzenia.
+- **Jeszcze nie ma:** płatności za abonament, własne zdjęcia/logo warsztatu, własna domena dla warsztatu, prawdziwe SMS/e-mail.

@@ -173,7 +173,7 @@ $('cancelBtn').onclick=async()=>{
   const start=()=>{const p=v.play();if(p&&p.catch)p.catch(()=>box.classList.add('tap'))};
   start();
   box.addEventListener('pointerdown',()=>{if(!shown&&v.paused){box.classList.remove('tap');start()}});
-  setTimeout(()=>{if(v.paused&&!shown){box.classList.add('tap')}},1500);
+  setTimeout(()=>{if(v.paused&&!shown&&v.readyState>=2){box.classList.add('tap')}},2500);
   setTimeout(reveal,15000);
   brand.onclick=()=>{
     if(!shown)return;
