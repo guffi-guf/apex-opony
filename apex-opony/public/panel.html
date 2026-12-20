@@ -152,6 +152,12 @@ main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:
 <!-- PULPIT / LISTY -->
 <style>
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+/* Pulpit: wszystkie kafelki w jednym rzędzie */
+.dtiles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.dtiles .tile{padding:10px 12px;border-radius:14px}
+.dtiles .tile span{font-size:12px;line-height:1.25;display:block;min-height:30px}
+.dtiles .tile b{font-size:17px;margin-top:2px;white-space:nowrap}
+@media(max-width:1100px){.dtiles{grid-auto-columns:minmax(118px,1fr);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.dtiles::-webkit-scrollbar{display:none}}
 .tile{background:var(--card);box-shadow:var(--sh);border:1px solid var(--ln2);border-radius:16px;padding:14px 16px}
 .tile b{display:block;font-family:Orbitron,sans-serif;font-size:24px;margin-top:4px}
 .tile.or{background:var(--orG);color:#121212;border:0}
@@ -252,7 +258,7 @@ async function vDash(){
   const names=Object.fromEntries(S.cfg.services.map(s=>[s.code,s.name]));
   const topMax=Math.max(1,...d.topServices.map(x=>x.n));
   m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT · '+esc(dLong(d.today))+'</div><h1>'+esc(S.ws.name)+'</h1></div><div class="row"><button class="btn" id="dAdd">+ Dodaj wizytę</button></div></div>'+
-  '<div class="tiles">'+tiles.map(x=>'<div class="tile'+(x[2]?' or':'')+'"><span class="'+(x[2]?'':'tiny')+'">'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div>'+
+  '<div class="tiles dtiles">'+tiles.map(x=>'<div class="tile'+(x[2]?' or':'')+'"><span class="'+(x[2]?'':'tiny')+'">'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div>'+
   '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><h2>Przychód – ostatnie 30 dni</h2><div class="tiny" style="margin:4px 0 12px">Tylko zakończone wizyty</div><div class="bars">'+d.daily.map(x=>'<div title="'+esc(x.date+': '+zl(x.revenue_gr)+', '+x.visits+' wiz.')+'" style="height:'+Math.round(x.revenue_gr/max*100)+'%"></div>').join('')+'</div></div>'+
   '<div class="card"><h2>Najpopularniejsze usługi</h2><div class="tiny" style="margin:4px 0 12px">Ostatnie 12 miesięcy</div><div class="list">'+d.topServices.map(x=>'<div><div class="row" style="justify-content:space-between;font-size:14px"><span>'+esc(names[x.service_code]||x.service_code)+'</span><b>'+x.n+'</b></div><div style="height:8px;border-radius:4px;background:var(--ln);margin-top:4px"><div style="height:8px;border-radius:4px;background:var(--or);width:'+Math.round(x.n/topMax*100)+'%"></div></div></div>').join('')+'</div></div></div>';
   $('dAdd').onclick=()=>addModal(d.today);
