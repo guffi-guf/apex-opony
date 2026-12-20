@@ -222,7 +222,7 @@ $('loginForm').onsubmit=async e=>{
 };
 $('logout').onclick=async()=>{try{await api('POST','/auth/logout',{})}catch(e){}showLogin()};
 
-const VIEWS=[['dash','Pulpit','M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],['cal','Kalendarz','M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['req','Zgłoszenia','M4 4h16v12H5.2L4 17.2zM8 9h8M8 12h5'],['wait','Lista rezerwowa','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],['store','Przechowalnia','M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10']];
+const VIEWS=[['dash','Pulpit','M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],['cal','Kalendarz','M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['req','Zgłoszenia','M4 4h16v12H5.2L4 17.2zM8 9h8M8 12h5'],['store','Przechowalnia','M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10']];
 function renderNav(){
   const item=(v,mobile)=>'<button data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+(mobile?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+v[2]+'"/></svg>':'')+'<span>'+(mobile&&v[0]==='wait'?'Rezerwowa':mobile&&v[0]==='store'?'Magazyn':v[1])+'</span>'+(!mobile&&v[0]==='req'&&S.reqCount?'<span class="cnt">'+S.reqCount+'</span>':'')+'</button>';
   const vs=VIEWS.filter(v=>v[0]!=='wait'||canEdit());
@@ -448,7 +448,8 @@ function detailModal(id){
 }
 async function refresh(){if(S.view==='cal'){await loadCal();S.cv==='month'?monthView($('calBody')):timeGrid($('calBody'))}else render()}
 
-function waitlistOffer(list,date,time){
+function waitlistOffer(list,date,time){return; // lista rezerwowa wyłączona na życzenie właściciela
+
   openModal(head('ZWOLNIŁ SIĘ TERMIN',esc(dLong(date))+', '+esc(time))+'<div class="tiny">Te osoby z listy rezerwowej czekają na termin tego dnia. Wiadomość w wersji testowej jest tylko zapisywana, nic nie jest wysyłane.</div><div class="list">'+
    list.map(w=>'<div class="li"><div><b>'+esc(w.name)+'</b><div class="tiny">'+esc(w.phone)+(w.notes?' · '+esc(w.notes):'')+'</div></div><button class="btn2" data-notify="'+w.id+'">Powiadom (demo)</button></div>').join('')+'</div>');
   $('sheet').querySelectorAll('[data-notify]').forEach(x=>x.onclick=async()=>{try{const r=await api('POST','/staff/waitlist/'+x.dataset.notify+'/notify',{date,time});x.textContent='Zapisano ✓';x.disabled=true;toast('Treść: '+r.body)}catch(e){toast(e.message,true)}});
