@@ -67,8 +67,11 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mu
 main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:column;gap:16px}
 .ph{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
 .bnav{display:none}
+.thm{display:none}
 @media(max-width:860px){
   .side{display:none}
+  .thm{display:inline-flex;align-items:center;position:absolute;top:16px;right:14px;z-index:5}
+  .ph>div:first-child{padding-right:84px}
   main{padding-bottom:96px}
   .bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
   .bnav button{min-height:52px;border-radius:12px;font-size:12px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -86,10 +89,11 @@ main{flex:1;padding:24px clamp(14px,3vw,34px) 100px;display:flex;flex-direction:
     <nav class="nav" id="nav"></nav>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
       <div class="tiny" id="whoami" style="padding:0 10px"></div>
-      <button class="btn2" data-theme-toggle>Jasny / ciemny</button>
+      <button type="button" class="btn2" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button>
       <button class="btn2" id="logout">Wyloguj</button>
     </div>
   </aside>
+  <button type="button" class="btn2 thm" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button>
   <main id="main"></main>
   <nav class="bnav" id="bnav"></nav>
 </div>
@@ -235,7 +239,7 @@ function render(){renderNav();({dash:vDash,cal:vCal,req:vReq,wait:vWait,store:vS
 
 /* ---------- PULPIT ---------- */
 async function vDash(){
-  const m=$('main');m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT</div><h1>'+esc(S.ws.name)+'</h1></div><button class="btn2" data-theme-toggle>Jasny / ciemny</button></div><div class="tiny">Wczytuję…</div>';
+  const m=$('main');m.innerHTML='<div class="ph"><div><div class="lbl">PULPIT</div><h1>'+esc(S.ws.name)+'</h1></div></div><div class="tiny">Wczytuję…</div>';
   const d=await api('GET','/staff/dashboard');const t=d.tiles;
   const tiles=[['Dzisiejsze wizyty',t.todayVisits,1],['Nowe zgłoszenia',t.newRequests],['Oczekują na potwierdzenie',t.pending],['Teraz w warsztacie',t.inProgress],['Do odbioru',t.readyForPickup],['Zakończone dziś',t.doneToday],['Wolne godziny dziś',t.freeStartsToday],['Obłożenie stanowisk dziś',t.occupancyTodayPct+'%'],['Przychód dziś',zl(t.revenueToday_gr)],['Przychód w tym miesiącu',zl(t.revenueMonth_gr)],['Zarezerwowane w miesiącu',zl(t.bookedMonth_gr)],['Klienci',t.customers],['Lista rezerwowa',t.waitlist]];
   const max=Math.max(1,...d.daily.map(x=>x.revenue_gr));
