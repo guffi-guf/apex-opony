@@ -39,11 +39,17 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mu
 
 <!-- LOGOWANIE -->
 <style>
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:#050505}
+#login .lbg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+#login::before{content:"";position:fixed;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.25) 0%,rgba(0,0,0,.7) 100%)}
+#login form{position:relative;z-index:2}
+#login .card{background:rgba(24,24,24,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.08)}
+[data-theme=light] #login .card{background:rgba(255,255,255,.82)}
 #login form{width:min(380px,100%);display:flex;flex-direction:column;gap:12px}
 .err{color:#FF6B4A;font-size:14px;min-height:20px}
 </style>
 <section id="login" hidden>
+  <video class="lbg" id="loginV" muted playsinline loop preload="auto" poster="intro-end.jpg" aria-hidden="true"><source src="intro.mp4" type="video/mp4"></video>
   <form class="card" id="loginForm" style="padding:26px">
     <div class="row" style="justify-content:space-between"><div class="lbl">PANEL WARSZTATU</div><button type="button" class="btn2" data-theme-toggle aria-label="Zmień motyw">☀︎ / ☾</button></div>
     <h1>Zaloguj się</h1>
@@ -200,7 +206,7 @@ const S={me:null,ws:null,cfg:null,view:'dash',cv:'day',date:ymd(new Date()),cal:
 const canEdit=()=>['owner','manager','reception'].includes(S.me?.role);
 
 /* ---------- logowanie ---------- */
-function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lEmail').focus()}
+function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lEmail').focus();const v=$('loginV');if(v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{})}
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();$('lErr').textContent='';
   try{
@@ -228,7 +234,7 @@ async function start(){
     S.cfg=await api('GET','/staff/config');
     $('wsName').textContent=S.ws.name;$('whoami').textContent=S.me.name+' · '+({owner:'właściciel',manager:'kierownik',reception:'recepcja',mechanic:'mechanik',storekeeper:'magazynier'}[S.me.role]||S.me.role);
     document.title='Panel – '+S.ws.name;
-    $('login').hidden=true;$('app').hidden=false;
+    $('login').hidden=true;$('app').hidden=false;$('loginV')?.pause();
     if(S.me.role==='storekeeper')S.view='store';
     refreshReqCount();render();openFromHash();
   }catch(e){showLogin()}
