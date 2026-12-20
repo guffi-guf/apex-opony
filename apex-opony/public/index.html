@@ -129,6 +129,20 @@ input,textarea,#okLink a{text-transform:none}
 .sum{margin-top:auto;background:linear-gradient(180deg,#262626,#171717);border:1px solid #333;border-radius:20px;padding:10px 10px 10px 20px;display:flex;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 -10px 30px rgba(0,0,0,.5)}
 .sum .btn{width:auto;padding:0 20px;min-height:56px;margin-left:auto;font-size:13px}
 .lines div{display:flex;justify-content:space-between;font-size:14px;color:#D6D6D6}
+/* Przechowanie zaznaczone: kafelek robi się pomarańczowy */
+#s-price .big:has(#tPrz[aria-pressed=true]){background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.3);color:#121212;-webkit-backdrop-filter:none;backdrop-filter:none}
+#s-price .big:has(#tPrz[aria-pressed=true]) .tiny{color:rgba(18,18,18,.75);text-shadow:none}
+#s-price .big:has(#tPrz[aria-pressed=true]) .toggle{background:#121212}
+#s-price .big:has(#tPrz[aria-pressed=true]) .toggle::after{background:var(--or)}
+.big{transition:background .25s,color .25s}
+/* Runflat zaznaczony: kafelek też pomarańczowy */
+#s-price .card:has(#tRf[aria-pressed=true]){background:var(--orG);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(255,91,31,.3);color:#121212;-webkit-backdrop-filter:none;backdrop-filter:none}
+#s-price .card:has(#tRf[aria-pressed=true]) .tiny{color:rgba(18,18,18,.75);text-shadow:none}
+#s-price .card:has(#tRf[aria-pressed=true]) .toggle{background:#121212}
+#s-price .card:has(#tRf[aria-pressed=true]) .toggle::after{background:var(--or)}
+#s-price .card{transition:background .25s,color .25s}
+
+
 </style>
 <section class="scr" id="s-price">
   <div class="whead"><button class="back" data-go="start" aria-label="Wstecz">‹</button><span class="tiny">Krok 1 z 3</span></div>
